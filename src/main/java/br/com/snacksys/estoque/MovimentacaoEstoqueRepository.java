@@ -27,4 +27,6 @@ public interface MovimentacaoEstoqueRepository
     List<MovimentacaoEstoque> findByProdutoIdOrderByCriadoEmDesc(
             Long produtoId
     );
+
+    void deleteByProdutoId(Long produtoId);
 }
