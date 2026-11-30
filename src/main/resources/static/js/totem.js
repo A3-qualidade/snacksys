@@ -1,5 +1,8 @@
 // Totem de autoatendimento. Os códigos E01 a E17 são os de docs/catalogo-de-erros.md.
 
+import { icone, iconeDaCategoria } from "./icones.js";
+import { chacoalhar, esperarFim, pulsar, recolher, textoDe, trocarNumero } from "./movimento.js";
+
 const MAXIMO_POR_ITEM = 10;
 const SEGUNDOS_INATIVO = 30;
 const SEGUNDOS_CONTAGEM = 15;
@@ -9,17 +12,21 @@ const SEGUNDOS_ATUALIZAR_CARDAPIO = 15;
 const LIMITE_REQUISICAO_MS = 10000;
 const MAXIMO_LETRAS = 20;
 const MAXIMO_CARACTERES = 25;
+const MS_FOLHA = 380;
+const MS_AVISO_SAINDO = 200;
 
 const FORMAS = [
-    { id: "PIX", nome: "Pix", texto: "Simulação de pagamento por Pix." },
-    { id: "CARTAO_CREDITO", nome: "Cartão de crédito", texto: "Simulação de cartão de crédito." },
-    { id: "CARTAO_DEBITO", nome: "Cartão de débito", texto: "Simulação de cartão de débito." },
+    { id: "PIX", nome: "Pix", icone: "pix", texto: "Simulação de pagamento por Pix." },
+    { id: "CARTAO_CREDITO", nome: "Cartão de crédito", icone: "cartao", texto: "Simulação de cartão de crédito." },
+    { id: "CARTAO_DEBITO", nome: "Cartão de débito", icone: "cartao", texto: "Simulação de cartão de débito." },
 ];
 const TIPOS = { COMER_AQUI: "Comer aqui", LEVAR: "Levar" };
 const VITRINES = [
     { id: "mais-pedidos", nome: "Mais pedidos", legenda: "Os favoritos da casa" },
     { id: "novidades", nome: "Novidades", legenda: "Chegaram agora" },
 ];
+// Ordem do fluxo, para a tela nova entrar do lado certo
+const ORDEM = ["espera", "cardapio", "sacola", "nome", "tipo", "resumo", "pagamento", "processando", "confirmado"];
 const TELAS_SEM_INATIVIDADE = new Set(["espera", "processando", "confirmado", "indisponivel"]);
 
 const elementos = {
@@ -42,6 +49,8 @@ let temporizador = null;
 let temporizadorAviso = null;
 let ultimaAtualizacao = 0;
 let detalhe = null;
+let telaDesenhada = null;
+let folhaFechando = false;
 
 // Um pedido novo começa sem nada do cliente anterior (RN22)
 function novoEstado() {
@@ -162,37 +171,28 @@ function card(produto, selo) {
 }
 
 function botaoCategoria(secao) {
-    const capa = secao.produtos.find((p) => p.imagemUrl) ?? secao.produtos[0];
     const atual = secao.id === estado.secaoAtual;
     return `
         <button type="button" data-acao="ir-secao" data-secao="${secao.id}" class="${atual ? "atual" : ""}" ${atual ? 'aria-current="true"' : ""}>
-            <span class="categoria-foto">${imagem(capa)}</span><span>${escapar(secao.nome)}</span>
+            ${iconeDaCategoria(secao.nome)}<span>${escapar(secao.nome)}</span>
         </button>`;
 }
 
-// Sacola que acompanha o cliente no rodapé do cardápio
+// Barra da sacola presa ao rodapé do cardápio; ao tocar, ela sobe e mostra os itens
 function barra() {
-    const itens = itensDaSacola();
-    if (itens.length === 0) {
-        return `
-            <footer class="barra" id="barra">
-                <div class="barra-resumo"><strong>Seu pedido está vazio</strong><span>Toque em um produto para escolher a quantidade.</span></div>
-                <button class="botao barra-ver" type="button" data-acao="ver-sacola" disabled>Ver pedido</button>
-            </footer>`;
-    }
+    const quantidade = quantidadeTotal();
+    const vazia = quantidade === 0;
     return `
-        <footer class="barra barra-cheia" id="barra">
-            <div class="barra-resumo"><strong>Seu pedido</strong><span>${resumoQuantidade()}</span>
-                <button class="link" type="button" data-acao="recomecar">Recomeçar pedido</button></div>
-            <div class="barra-itens" id="barra-itens">
-                ${itens.map((i) => `
-                    <button class="barra-item ${i.quantidade > i.maximo ? "barra-item-erro" : ""}" type="button" data-acao="editar" data-id="${i.id}"
-                            aria-haspopup="dialog" aria-label="Alterar ${escapar(i.produto.nome)}, quantidade ${i.quantidade}">
-                        <span class="barra-foto">${imagem(i.produto)}<span class="contador">${i.quantidade}</span></span>
-                        <span class="barra-texto"><span>${escapar(i.produto.nome)}</span><strong>${i.maximo === 0 ? "Esgotado" : moeda.format(i.produto.preco * i.quantidade)}</strong></span>
-                    </button>`).join("")}
+        <footer class="barra" id="barra" ${vazia ? "" : 'data-acao="ver-sacola"'}>
+            <span class="barra-icone">${icone("sacola")}</span>
+            <div class="barra-resumo">
+                <strong>${vazia ? "Seu pedido está vazio" : "Seu pedido"}</strong>
+                <span id="barra-quantidade">${vazia ? "Toque em um produto para escolher a quantidade." : resumoQuantidade()}</span>
             </div>
-            <button class="botao barra-ver" type="button" data-acao="ver-sacola"><span>${moeda.format(valorTotal())}</span><span>Ver pedido</span></button>
+            ${vazia ? "" : `<button class="link com-icone" type="button" data-acao="recomecar">${icone("recomecar")}<span>Recomeçar pedido</span></button>`}
+            <button class="botao barra-ver" type="button" data-acao="ver-sacola" aria-haspopup="dialog" ${vazia ? "disabled" : ""}>
+                ${vazia ? "<span>Ver pedido</span>" : `${icone("sacola")}<span id="barra-total">${moeda.format(valorTotal())}</span><span class="barra-divisa"></span><span>Ver pedido</span><span class="contador" id="barra-contador">${quantidade}</span>`}
+            </button>
         </footer>`;
 }
 
@@ -218,13 +218,56 @@ function resumoQuantidade() {
     return estado.tipo ? `${itens} · ${TIPOS[estado.tipo]}` : itens;
 }
 
+function folha(classe) {
+    return `
+        <div class="folha-fundo ${classe}" id="folha-fundo" data-acao="voltar-cardapio"></div>
+        <section class="folha ${classe}" id="folha" role="dialog" aria-modal="true" aria-label="Seu pedido" tabindex="-1">${conteudoDaFolha()}</section>`;
+}
+
+function conteudoDaFolha() {
+    const itens = itensDaSacola();
+    const sugestoes = [...cardapio.maisPedidos.map(produtoPorId).filter(Boolean), ...cardapio.produtos]
+        .filter((p, i, todos) => p.maximo > 0 && !estado.sacola.has(p.id) && todos.indexOf(p) === i)
+        .slice(0, 3);
+    return `
+        <div class="sacola-topo">
+            <span class="barra-icone">${icone("sacola")}</span><h1>Seu pedido</h1><span class="suave">${resumoQuantidade()}</span>
+            <button class="redondo" type="button" data-acao="voltar-cardapio" aria-label="Voltar ao cardápio">${icone("baixar")}</button>
+        </div>
+        <div class="sacola-corpo">
+            <div class="sacola-esquerda">
+                <div class="sacola-itens" id="sacola-itens">
+                    ${itens.length ? itens.map(itemDaSacola).join("") : `
+                        <div class="caixa-vazia">${icone("sacola")}<h2>Sua sacola está vazia</h2><p>Escolha seus produtos no cardápio para continuar.</p></div>`}
+                </div>
+                ${sugestoes.length ? `
+                    <div class="sugestoes"><h2>Combina com seu pedido!</h2><div class="sugestoes-grade">
+                        ${sugestoes.map((p) => `
+                            <button class="sugestao" type="button" data-acao="adicionar" data-id="${p.id}">
+                                <span class="mais">${icone("mais")}</span>${imagem(p)}<span>${escapar(p.nome)}</span><strong>${moeda.format(p.preco)}</strong>
+                            </button>`).join("")}
+                    </div></div>` : ""}
+            </div>
+            <aside class="resumo">
+                <h2>Resumo</h2>
+                <div class="resumo-linhas">
+                    ${itens.map((i) => `<div class="par"><span>${i.quantidade} × ${escapar(i.produto.nome)}</span><strong>${moeda.format(i.produto.preco * i.quantidade)}</strong></div>`).join("")}
+                </div>
+                <div class="par total"><span>Total</span><strong id="sacola-total">${moeda.format(valorTotal())}</strong></div>
+                <button class="botao com-icone" type="button" data-acao="pagar" ${sacolaValida() ? "" : "disabled"}><span>Pagar pedido</span><span class="virado">${icone("voltar")}</span></button>
+                <button class="botao botao-claro com-icone" type="button" data-acao="voltar-cardapio">${icone("voltar")}<span>Voltar ao cardápio</span></button>
+                ${itens.length ? `<button class="link com-icone" type="button" data-acao="recomecar">${icone("recomecar")}<span>Recomeçar pedido</span></button>` : ""}
+            </aside>
+        </div>`;
+}
+
 const telas = {
     espera: () => `
         <section class="espera">
             <span class="logo logo-grande"><span class="logo-marca">S</span>SnackSys</span>
             <div class="banner"><h1>Feito na hora, do seu jeito</h1><p>Salgados, doces, cafés e bebidas</p></div>
             <button class="botao botao-grande" type="button" data-acao="comecar">Começar pedido</button>
-            <p class="suave">Toque para começar</p>
+            <p class="suave com-icone">${icone("toque")}<span>Toque para começar</span></p>
         </section>`,
 
     indisponivel: () => `
@@ -238,7 +281,9 @@ const telas = {
         const lista = secoes();
         return `
             <div class="cardapio">
-                <nav class="categorias" aria-label="Categorias">${lista.map(botaoCategoria).join("")}</nav>
+                <nav class="categorias" aria-label="Categorias"><div class="categorias-painel" id="categorias">
+                    <span class="categoria-marca" id="categoria-marca" aria-hidden="true"></span>${lista.map(botaoCategoria).join("")}
+                </div></nav>
                 <div class="secoes" id="secoes">
                     ${lista.map((s) => `
                         <section id="${s.id}">
@@ -250,52 +295,19 @@ const telas = {
             ${barra()}`;
     },
 
-    sacola: () => {
-        const itens = itensDaSacola();
-        const sugestoes = [...cardapio.maisPedidos.map(produtoPorId).filter(Boolean), ...cardapio.produtos]
-            .filter((p, i, todos) => p.maximo > 0 && !estado.sacola.has(p.id) && todos.indexOf(p) === i)
-            .slice(0, 3);
-        return `
-            <section class="sacola">
-                <div class="sacola-topo"><h1>Seu pedido</h1><span>${resumoQuantidade()}</span></div>
-                <div class="sacola-corpo">
-                    <div class="sacola-esquerda">
-                        <div class="sacola-itens">
-                            ${itens.length ? itens.map(itemDaSacola).join("") : `
-                                <div class="caixa-vazia"><h2>Sua sacola está vazia</h2><p>Escolha seus produtos no cardápio para continuar.</p></div>`}
-                        </div>
-                        ${sugestoes.length ? `
-                            <div class="sugestoes"><h2>Combina com seu pedido!</h2><div class="sugestoes-grade">
-                                ${sugestoes.map((p) => `
-                                    <button class="sugestao" type="button" data-acao="adicionar" data-id="${p.id}">
-                                        <span class="mais" aria-hidden="true">+</span>${imagem(p)}<span>${escapar(p.nome)}</span><strong>${moeda.format(p.preco)}</strong>
-                                    </button>`).join("")}
-                            </div></div>` : ""}
-                    </div>
-                    <aside class="resumo">
-                        <h2>Resumo</h2>
-                        <div class="resumo-linhas">
-                            ${itens.map((i) => `<div class="par"><span>${i.quantidade} × ${escapar(i.produto.nome)}</span><strong>${moeda.format(i.produto.preco * i.quantidade)}</strong></div>`).join("")}
-                        </div>
-                        <div class="par total"><span>Total</span><strong>${moeda.format(valorTotal())}</strong></div>
-                        <button class="botao" type="button" data-acao="pagar" ${sacolaValida() ? "" : "disabled"}>Pagar pedido</button>
-                        <button class="botao botao-claro" type="button" data-acao="voltar-cardapio">Voltar ao cardápio</button>
-                        ${itens.length ? '<button class="link" type="button" data-acao="recomecar">Recomeçar pedido</button>' : ""}
-                    </aside>
-                </div>
-            </section>`;
-    },
+    // O cardápio continua atrás da sacola aberta
+    sacola: () => `${telas.cardapio()}${folha("aberta")}`,
 
     nome: () => `
         <section class="central">
             <h1>Qual é o seu nome?</h1>
             <p class="suave">Vamos chamar você assim quando o pedido estiver pronto.</p>
-            <div class="campo-nome ${estado.erroNome ? "com-erro" : ""}" aria-live="polite">${estado.nome ? escapar(estado.nome) : '<span class="suave">Digite seu nome</span>'}</div>
-            <p class="erro-nome" role="alert">${estado.erroNome}</p>
+            <div class="campo-nome" id="campo-nome" aria-live="polite"></div>
+            <p class="erro-nome" id="erro-nome" role="alert"></p>
             <div class="teclado">
                 ${["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map((linha, i) => `
                     <div>${[...linha].map((l) => `<button type="button" data-acao="tecla" data-tecla="${l}">${l}</button>`).join("")}
-                    ${i === 2 ? '<button type="button" class="tecla-larga" data-acao="apagar">Apagar</button>' : ""}</div>`).join("")}
+                    ${i === 2 ? `<button type="button" class="tecla-larga com-icone" data-acao="apagar">${icone("apagar")}<span>Apagar</span></button>` : ""}</div>`).join("")}
                 <div>${[..."ÁÃÂÉÊÍÓÕÔÚÇ"].map((l) => `<button type="button" class="tecla-acento" data-acao="tecla" data-tecla="${l}">${l}</button>`).join("")}</div>
                 <div><button type="button" class="tecla-espaco" data-acao="tecla" data-tecla=" ">espaço</button></div>
             </div>
@@ -310,8 +322,8 @@ const telas = {
             <h1>Onde você vai aproveitar?</h1>
             <p class="suave">Olá, ${escapar(estado.nome.trim())}! Escolha como quer receber seu pedido.</p>
             <div class="tipos">
-                <button type="button" data-acao="tipo" data-tipo="COMER_AQUI"><h2>Comer aqui</h2><p>Seu pedido sai na bandeja, para consumir no local.</p></button>
-                <button type="button" data-acao="tipo" data-tipo="LEVAR"><h2>Levar</h2><p>Seu pedido sai embalado, para levar com você.</p></button>
+                <button type="button" data-acao="tipo" data-tipo="COMER_AQUI">${icone("talheres")}<h2>Comer aqui</h2><p>Seu pedido sai na bandeja, para consumir no local.</p></button>
+                <button type="button" data-acao="tipo" data-tipo="LEVAR">${icone("sacola")}<h2>Levar</h2><p>Seu pedido sai embalado, para levar com você.</p></button>
             </div>
             <div class="navegacao"><button class="botao botao-claro" type="button" data-acao="ver-sacola">Voltar à sacola</button></div>
         </section>`,
@@ -340,7 +352,7 @@ const telas = {
             <div class="painel formas" role="radiogroup" aria-label="Forma de pagamento">
                 ${FORMAS.map((f) => `
                     <button type="button" role="radio" aria-checked="${f.id === estado.forma}" data-acao="forma" data-forma="${f.id}">
-                        <span class="bolinha" aria-hidden="true"></span><span><strong>${f.nome}</strong><small>${f.texto}</small></span>
+                        <span class="bolinha" aria-hidden="true"></span><span><strong>${f.nome}</strong><small>${f.texto}</small></span>${icone(f.icone)}
                     </button>`).join("")}
             </div>
             <div class="painel painel-total">
@@ -364,7 +376,7 @@ const telas = {
 
     recusado: () => `
         <section class="central">
-            <div class="simbolo simbolo-erro" aria-hidden="true">✕</div>
+            <div class="simbolo simbolo-erro">${icone("fechar")}</div>
             <h1>Pagamento não aprovado</h1>
             <p class="destaque">Nenhum valor foi cobrado.</p>
             <p class="suave">Seu pedido continua salvo. Você pode tentar de novo ou escolher outra forma de pagamento.</p>
@@ -377,7 +389,7 @@ const telas = {
 
     pixEsgotado: () => `
         <section class="central">
-            <div class="simbolo simbolo-erro" aria-hidden="true">!</div>
+            <div class="simbolo simbolo-erro">${icone("alerta")}</div>
             <h1>O tempo do Pix acabou.</h1>
             <p class="suave">Seu pedido continua salvo e nenhum valor foi cobrado.</p>
             <div class="botoes">
@@ -388,7 +400,7 @@ const telas = {
 
     falhaRegistro: () => `
         <section class="central">
-            <div class="simbolo simbolo-erro" aria-hidden="true">!</div>
+            <div class="simbolo simbolo-erro">${icone("alerta")}</div>
             <h1>Não conseguimos registrar seu pedido</h1>
             <p class="destaque">Nenhum valor foi cobrado.</p>
             <div class="botoes">
@@ -399,7 +411,7 @@ const telas = {
 
     estoqueAcabou: () => `
         <section class="central">
-            <div class="simbolo simbolo-erro" aria-hidden="true">!</div>
+            <div class="simbolo simbolo-erro">${icone("alerta")}</div>
             <h1>Um item do seu pedido acabou</h1>
             <p class="destaque">Nenhum valor foi cobrado.</p>
             <p class="suave">Volte à sacola para remover o item e continuar.</p>
@@ -408,7 +420,7 @@ const telas = {
 
     erro: () => `
         <section class="central">
-            <div class="simbolo simbolo-erro" aria-hidden="true">!</div>
+            <div class="simbolo simbolo-erro">${icone("alerta")}</div>
             <h1>Algo deu errado.</h1>
             <p class="suave">Código do erro: ${escapar(estado.erro)}${estado.pedido ? `. Mostre ao atendente a senha #${estado.pedido.numeroChamada}.` : ""}</p>
             <button class="botao" type="button" data-acao="inicio">Voltar ao início</button>
@@ -416,7 +428,7 @@ const telas = {
 
     confirmado: () => `
         <section class="central">
-            <div class="simbolo simbolo-ok" aria-hidden="true">✓</div>
+            <div class="simbolo simbolo-ok"><svg class="risco" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M18 33 L28 44 L47 20"/></svg></div>
             <h1>Pedido confirmado!</h1>
             <p class="destaque">Obrigado, ${escapar(estado.pedido.nomeChamada)}. Sua senha é #${estado.pedido.numeroChamada}.</p>
             <p class="instrucao">Fique de olho no painel. Vamos chamar você pelo nome assim que o pedido estiver pronto.</p>
@@ -442,20 +454,21 @@ function itemDaSacola(item) {
     }
     const nome = escapar(item.produto.nome);
     return `
-        <article class="item">
+        <article class="item" data-item="${item.id}">
             <span class="item-foto">${imagem(item.produto)}</span>
             <div class="item-texto"><strong>${nome}</strong><small>${escapar(item.produto.descricao)}</small><strong>${moeda.format(item.produto.preco)}</strong>${aviso}</div>
             <div class="quantidade">
-                <button type="button" class="remover" data-acao="remover" data-id="${item.id}" aria-label="Remover ${nome}">Remover</button>
-                <button type="button" data-acao="diminuir" data-id="${item.id}" aria-label="Diminuir ${nome}" ${item.quantidade === 1 ? "disabled" : ""}>−</button>
-                <span>${item.quantidade}</span>
-                <button type="button" data-acao="aumentar" data-id="${item.id}" aria-label="Aumentar ${nome}" ${noLimite ? "disabled" : ""}>+</button>
+                <button type="button" class="remover" data-acao="remover" data-id="${item.id}" aria-label="Remover ${nome}">${icone("lixeira")}</button>
+                <button type="button" data-acao="diminuir" data-id="${item.id}" aria-label="Diminuir ${nome}" ${item.quantidade === 1 ? "disabled" : ""}>${icone("menos")}</button>
+                <span class="numero" aria-live="polite">${item.quantidade}</span>
+                <button type="button" data-acao="aumentar" data-id="${item.id}" aria-label="Aumentar ${nome}" ${noLimite ? "disabled" : ""}>${icone("mais")}</button>
             </div>
         </article>`;
 }
 
 function desenhar() {
-    const rolagemItens = document.getElementById("barra-itens")?.scrollLeft ?? 0;
+    const rolagemItens = document.getElementById("sacola-itens")?.scrollTop ?? 0;
+    const trocouDeTela = telaDesenhada !== estado.tela;
     elementos.tela.dataset.tela = estado.tela;
     elementos.tela.innerHTML = telas[estado.tela]();
     const secoesNovas = document.getElementById("secoes");
@@ -464,33 +477,132 @@ function desenhar() {
         secoesNovas.addEventListener("scroll", marcarSecaoAtual, { passive: true });
         ["pointerdown", "wheel", "keydown"].forEach((gesto) =>
             secoesNovas.addEventListener(gesto, () => { estado.secaoTocada = false; }, { passive: true }));
-        const itens = document.getElementById("barra-itens");
-        if (itens) {
-            itens.scrollLeft = rolagemItens;
-        }
+        posicionarMarca(false);
+        prepararFolha(rolagemItens);
     }
+    if (estado.tela === "nome") {
+        atualizarNome();
+    }
+    if (trocouDeTela && estado.tela !== "sacola") {
+        const voltando = ORDEM.indexOf(estado.tela) < ORDEM.indexOf(telaDesenhada);
+        elementos.tela.firstElementChild.classList.add(voltando ? "entrando-voltando" : "entrando");
+    }
+    telaDesenhada = estado.tela;
     elementos.cabecalho.hidden = estado.tela === "espera" || estado.tela === "indisponivel";
     elementos.demo.hidden = TELAS_SEM_INATIVIDADE.has(estado.tela);
     // A escolha só aparece depois da tela própria (D-11)
     elementos.tipo.hidden = !estado.tipo;
-    elementos.tipo.textContent = estado.tipo ? TIPOS[estado.tipo] : "";
+    elementos.tipo.innerHTML = estado.tipo ? `${icone(estado.tipo === "LEVAR" ? "sacola" : "talheres")}<span>${TIPOS[estado.tipo]}</span>` : "";
 }
 
-// Redesenha só a sacola do rodapé e mostra o item que acabou de mudar
-function atualizarBarra(idAlterado) {
-    const antiga = document.getElementById("barra");
-    const rolagemItens = document.getElementById("barra-itens")?.scrollLeft ?? 0;
-    antiga.outerHTML = barra();
-    const itens = document.getElementById("barra-itens");
-    if (!itens) {
+// Com a sacola aberta, o que está atrás não recebe toque nem foco
+function prepararFolha(rolagemItens) {
+    const aberta = estado.tela === "sacola";
+    document.querySelector(".cardapio").inert = aberta;
+    document.getElementById("barra").inert = aberta;
+    if (aberta) {
+        document.getElementById("sacola-itens").scrollTop = rolagemItens;
+    }
+}
+
+// A barra do rodapé cresce até cobrir o cardápio, em vez de trocar de tela
+function abrirFolha() {
+    estado.tela = "sacola";
+    elementos.aviso.hidden = true;
+    if (telaDesenhada !== "cardapio" || folhaFechando) {
+        desenhar();
         return;
     }
-    itens.scrollLeft = rolagemItens;
-    const alterado = itens.querySelector(`[data-id="${idAlterado}"]`);
-    if (alterado) {
-        alterado.classList.add("barra-item-novo");
-        alterado.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+    elementos.tela.dataset.tela = "sacola";
+    elementos.tela.insertAdjacentHTML("beforeend", folha(""));
+    telaDesenhada = "sacola";
+    prepararFolha(0);
+    const novas = [document.getElementById("folha-fundo"), document.getElementById("folha")];
+    novas[1].offsetHeight; // aplica a posição inicial antes da transição
+    novas.forEach((e) => e.classList.add("aberta"));
+    novas[1].focus({ preventScroll: true });
+}
+
+async function fecharFolha() {
+    if (folhaFechando) {
+        return;
     }
+    const sessao = estado;
+    const aberta = document.getElementById("folha");
+    folhaFechando = true;
+    [aberta, document.getElementById("folha-fundo")].forEach((e) => e?.classList.remove("aberta"));
+    await esperarFim(aberta, MS_FOLHA);
+    folhaFechando = false;
+    if (sessao === estado && estado.tela === "sacola") {
+        estado.tela = "cardapio";
+        telaDesenhada = "cardapio";
+        elementos.tela.dataset.tela = "cardapio";
+        aberta.remove();
+        document.getElementById("folha-fundo").remove();
+        atualizarBarra(0);
+        prepararFolha(0);
+    }
+}
+
+// Redesenha só a sacola aberta, mantendo a rolagem e o foco
+function atualizarFolha(sentido, idAlterado) {
+    const aberta = document.getElementById("folha");
+    if (!aberta) {
+        desenhar();
+        return;
+    }
+    const rolagem = document.getElementById("sacola-itens").scrollTop;
+    const { acao, id } = document.activeElement?.dataset ?? {};
+    const totalAntigo = textoDe(document.getElementById("sacola-total"));
+    const quantidadeAntiga = textoDe(aberta.querySelector(`[data-item="${idAlterado}"] .numero`));
+    aberta.innerHTML = conteudoDaFolha();
+    document.getElementById("sacola-itens").scrollTop = rolagem;
+    girar(document.getElementById("sacola-total"), totalAntigo, sentido);
+    const numero = aberta.querySelector(`[data-item="${idAlterado}"] .numero`);
+    if (numero && quantidadeAntiga) {
+        girar(numero, quantidadeAntiga, sentido);
+    } else if (numero) {
+        numero.closest(".item").classList.add("item-novo");
+        numero.closest(".item").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    if (acao && id) {
+        aberta.querySelector(`[data-acao="${acao}"][data-id="${id}"]:not(:disabled)`)?.focus({ preventScroll: true });
+    }
+}
+
+function girar(elemento, antigo, sentido) {
+    const novo = elemento.textContent;
+    elemento.textContent = antigo;
+    trocarNumero(elemento, novo, sentido);
+}
+
+// Redesenha só a barra do rodapé, com o total e o contador animados
+function atualizarBarra(sentido = 1) {
+    const totalAntigo = textoDe(document.getElementById("barra-total"));
+    document.getElementById("barra").outerHTML = barra();
+    const total = document.getElementById("barra-total");
+    if (!total) {
+        return;
+    }
+    if (sentido === 0) {
+        return;
+    }
+    if (totalAntigo) {
+        girar(total, totalAntigo, sentido);
+    }
+    pulsar(document.getElementById("barra-contador"));
+}
+
+function posicionarMarca(animada) {
+    const marca = document.getElementById("categoria-marca");
+    const botao = document.querySelector(".categorias button.atual");
+    if (!marca || !botao) {
+        return;
+    }
+    marca.classList.toggle("parada", !animada);
+    marca.style.transform = `translate(${botao.offsetLeft}px, ${botao.offsetTop}px)`;
+    marca.style.width = `${botao.offsetWidth}px`;
+    marca.style.height = `${botao.offsetHeight}px`;
 }
 
 function destacarSecao(id) {
@@ -504,6 +616,7 @@ function destacarSecao(id) {
             b.scrollIntoView({ block: "nearest", inline: "nearest" });
         }
     });
+    posicionarMarca(true);
 }
 
 // As últimas seções não têm altura para chegar ao topo. Por isso, no fim da
@@ -531,11 +644,16 @@ function irPara(tela) {
     desenhar();
 }
 
-function avisar(texto) {
-    elementos.aviso.textContent = texto;
+function avisar(texto, tipo = "ok") {
+    const marca = tipo === "ok" ? '<svg class="risco" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M14 33 L27 46 L51 18"/></svg>' : icone("alerta");
+    elementos.aviso.innerHTML = `${marca}<span>${escapar(texto)}</span>`;
+    elementos.aviso.className = `aviso aviso-${tipo}`;
     elementos.aviso.hidden = false;
     clearTimeout(temporizadorAviso);
-    temporizadorAviso = setTimeout(() => { elementos.aviso.hidden = true; }, 2000);
+    temporizadorAviso = setTimeout(() => {
+        elementos.aviso.classList.add("aviso-saindo");
+        temporizadorAviso = setTimeout(() => { elementos.aviso.hidden = true; }, MS_AVISO_SAINDO);
+    }, 2200);
 }
 
 function abrirDialogo(html, classe = "") {
@@ -683,19 +801,29 @@ function digitar(caractere) {
         estado.nome += inicioDePalavra ? caractere.toLocaleUpperCase("pt-BR") : caractere.toLocaleLowerCase("pt-BR");
     }
     estado.erroNome = "";
-    desenhar();
+    atualizarNome();
 }
 
 function apagar() {
     estado.nome = estado.nome.slice(0, -1);
     estado.erroNome = "";
-    desenhar();
+    atualizarNome();
+}
+
+function atualizarNome() {
+    const campo = document.getElementById("campo-nome");
+    campo.classList.toggle("com-erro", estado.erroNome !== "");
+    campo.innerHTML = `${estado.nome ? escapar(estado.nome) : '<span class="suave">Digite seu nome</span>'}<span class="cursor" aria-hidden="true"></span>`;
+    document.getElementById("erro-nome").textContent = estado.erroNome;
+    if (estado.erroNome) {
+        chacoalhar(campo);
+    }
 }
 
 function mudarQuantidade(id, diferenca) {
     const item = estado.sacola.get(id);
     item.quantidade += diferenca;
-    desenhar();
+    atualizarFolha(diferenca, id);
 }
 
 const limiteDoProduto = (produto) => Math.min(MAXIMO_POR_ITEM, produto.maximo);
@@ -704,18 +832,17 @@ function avisoLimite(produto) {
     return produto.maximo < MAXIMO_POR_ITEM ? `Só há ${produto.maximo} em estoque` : `Máximo de ${MAXIMO_POR_ITEM} unidades`;
 }
 
-// O mesmo pop-up serve para adicionar (cardápio) e alterar (sacola do rodapé)
-function abrirDetalhe(id, editando) {
+function abrirDetalhe(id) {
     const naSacola = estado.sacola.get(id);
     const produto = produtoPorId(id) ?? (naSacola && { ...naSacola.produto, maximo: 0 });
     if (!produto) {
         return;
     }
     const jaTem = naSacola?.quantidade ?? 0;
-    const limite = Math.max(0, limiteDoProduto(produto) - (editando ? 0 : jaTem));
-    detalhe = { produto, editando, jaTem, limite, quantidade: editando ? Math.min(jaTem, Math.max(1, limite)) : 1 };
+    const limite = Math.max(0, limiteDoProduto(produto) - jaTem);
+    detalhe = { produto, jaTem, limite, quantidade: 1 };
     abrirDialogo(`
-        <button class="produto-fechar" type="button" data-acao="fechar" aria-label="Fechar">✕</button>
+        <button class="produto-fechar" type="button" data-acao="fechar" aria-label="Fechar">${icone("fechar")}</button>
         <div class="produto-foto">${imagem(produto)}</div>
         <div class="produto-dados">
             <h2 id="produto-nome">${escapar(produto.nome)}</h2>
@@ -727,58 +854,55 @@ function abrirDetalhe(id, editando) {
 }
 
 function desenharAcoesDetalhe() {
-    const { produto, editando, jaTem, limite, quantidade } = detalhe;
+    const { produto, jaTem, limite, quantidade } = detalhe;
     const esgotado = produto.maximo === 0;
     let aviso = "";
     if (esgotado) {
-        aviso = editando ? "Este item acabou. Remova para continuar." : "Este item está esgotado no momento.";
+        aviso = "Este item está esgotado no momento.";
     } else if (limite === 0) {
         aviso = `${avisoLimite(produto)}. Você já tem ${jaTem} na sacola.`;
     } else if (quantidade >= limite) {
         aviso = avisoLimite(produto);
-    } else if (jaTem > 0 && !editando) {
+    } else if (jaTem > 0) {
         aviso = `Você já tem ${jaTem} na sacola.`;
     }
     const total = moeda.format(Math.round(produto.preco * 100) * quantidade / 100);
     const seletor = limite === 0 ? "" : `
         <div class="quantidade produto-quantidade">
-            <button type="button" data-acao="detalhe-menos" aria-label="Diminuir quantidade" ${quantidade <= 1 ? "disabled" : ""}>−</button>
-            <span aria-live="polite">${quantidade}</span>
-            <button type="button" data-acao="detalhe-mais" aria-label="Aumentar quantidade" ${quantidade >= limite ? "disabled" : ""}>+</button>
+            <button type="button" data-acao="detalhe-menos" aria-label="Diminuir quantidade" ${quantidade <= 1 ? "disabled" : ""}>${icone("menos")}</button>
+            <span class="numero" id="detalhe-quantidade" aria-live="polite">${quantidade}</span>
+            <button type="button" data-acao="detalhe-mais" aria-label="Aumentar quantidade" ${quantidade >= limite ? "disabled" : ""}>${icone("mais")}</button>
         </div>`;
-    const confirmar = esgotado ? "Esgotado" : `<span>${editando ? "Salvar" : "Adicionar"}</span><span>${total}</span>`;
+    const confirmar = esgotado ? "Esgotado" : `<span>Adicionar</span><span class="numero" id="detalhe-total">${total}</span>`;
     document.getElementById("produto-acoes").innerHTML = `
         ${seletor}
         <p class="produto-aviso" role="status">${aviso}</p>
-        <button class="botao produto-confirmar" type="button" data-acao="detalhe-confirmar" ${limite === 0 ? "disabled" : ""}>${confirmar}</button>
-        ${editando ? '<button class="link" type="button" data-acao="detalhe-remover">Remover da sacola</button>' : ""}`;
+        <button class="botao produto-confirmar" type="button" data-acao="detalhe-confirmar" ${limite === 0 ? "disabled" : ""}>${confirmar}</button>`;
 }
 
 function mudarDetalhe(diferenca) {
     detalhe.quantidade = Math.min(detalhe.limite, Math.max(1, detalhe.quantidade + diferenca));
     const acao = diferenca > 0 ? "detalhe-mais" : "detalhe-menos";
+    const antes = ["detalhe-quantidade", "detalhe-total"].map((id) => [id, textoDe(document.getElementById(id))]);
     desenharAcoesDetalhe();
+    antes.forEach(([id, texto]) => girar(document.getElementById(id), texto, diferenca));
     document.querySelector(`[data-acao="${acao}"]:not(:disabled)`)?.focus();
 }
 
 // O cardápio pode ter sido atualizado com o pop-up aberto, então o limite é conferido de novo
 function confirmarDetalhe() {
-    const { produto, editando, quantidade } = detalhe;
+    const { produto, quantidade } = detalhe;
     const atual = produtoPorId(produto.id);
-    const jaTem = editando ? 0 : estado.sacola.get(produto.id)?.quantidade ?? 0;
+    const jaTem = estado.sacola.get(produto.id)?.quantidade ?? 0;
     if (!atual || jaTem + quantidade > limiteDoProduto(atual)) {
-        abrirDetalhe(produto.id, editando);
-        avisar(atual ? avisoLimite(atual) : "Este item acabou");
+        abrirDetalhe(produto.id);
+        avisar(atual ? avisoLimite(atual) : "Este item acabou", "alerta");
         return;
     }
     estado.sacola.set(produto.id, { produto: atual, quantidade: jaTem + quantidade });
     fecharDialogo();
-    atualizarBarra(produto.id);
-    if (editando) {
-        avisar("Quantidade atualizada");
-    } else {
-        avisar(quantidade === 1 ? "Item adicionado à sacola" : `${quantidade} itens adicionados à sacola`);
-    }
+    atualizarBarra();
+    avisar(quantidade === 1 ? "Item adicionado à sacola" : `${quantidade} itens adicionados à sacola`);
 }
 
 function confirmarRecomeco() {
@@ -819,41 +943,38 @@ const acoes = {
         const produto = produtoPorId(Number(id));
         const atual = estado.sacola.get(produto.id)?.quantidade ?? 0;
         if (atual >= limiteDoProduto(produto)) {
-            avisar(avisoLimite(produto));
+            avisar(avisoLimite(produto), "alerta");
             return;
         }
         estado.sacola.set(produto.id, { produto, quantidade: atual + 1 });
-        desenhar();
+        atualizarFolha(1, produto.id);
         avisar("Item adicionado à sacola");
     },
-    detalhes: ({ id }) => abrirDetalhe(Number(id), false),
-    editar: ({ id }) => abrirDetalhe(Number(id), true),
+    detalhes: ({ id }) => abrirDetalhe(Number(id)),
     "detalhe-mais": () => mudarDetalhe(1),
     "detalhe-menos": () => mudarDetalhe(-1),
     "detalhe-confirmar": confirmarDetalhe,
-    "detalhe-remover": () => {
-        const { id } = detalhe.produto;
-        estado.sacola.delete(id);
-        fecharDialogo();
-        atualizarBarra(id);
-        avisar("Item removido da sacola");
-    },
     "ver-sacola": async () => {
         if (estado.pedido || estado.tentouCriar) {
             abandonarPedido();
         }
-        irPara("sacola");
-        await atualizarCardapio();
-        if (estado.tela === "sacola") {
+        abrirFolha();
+        const antes = JSON.stringify(cardapio);
+        await Promise.all([atualizarCardapio(), esperarFim(elementos.tela, MS_FOLHA)]);
+        if (estado.tela === "sacola" && !folhaFechando && antes !== JSON.stringify(cardapio)) {
             desenhar();
         }
     },
-    "voltar-cardapio": () => irPara("cardapio"),
+    "voltar-cardapio": fecharFolha,
     aumentar: ({ id }) => mudarQuantidade(Number(id), 1),
     diminuir: ({ id }) => mudarQuantidade(Number(id), -1),
-    remover: ({ id }) => {
-        estado.sacola.delete(Number(id));
-        desenhar();
+    remover: async ({ id }) => {
+        const sessao = estado;
+        await recolher(document.querySelector(`[data-item="${id}"]`));
+        if (sessao === estado && estado.tela === "sacola") {
+            estado.sacola.delete(Number(id));
+            atualizarFolha(-1);
+        }
     },
     recomecar: confirmarRecomeco,
     pagar: () => irPara("nome"),
@@ -866,7 +987,11 @@ const acoes = {
         } else if (total < 2 || total > MAXIMO_LETRAS) {
             estado.erroNome = "Use de 2 a 20 letras.";
         }
-        irPara(estado.erroNome ? "nome" : "tipo");
+        if (estado.erroNome) {
+            atualizarNome();
+        } else {
+            irPara("tipo");
+        }
     },
     tipo: ({ tipo }) => {
         estado.tipo = tipo;
@@ -879,7 +1004,7 @@ const acoes = {
     },
     forma: ({ forma }) => {
         estado.forma = forma;
-        desenhar();
+        document.querySelectorAll("[data-forma]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.forma === forma)));
     },
     "confirmar-pagamento": confirmarPagamento,
     "outra-forma": () => irPara("pagamento"),
@@ -965,6 +1090,15 @@ elementos.dialogo.addEventListener("cancel", () => {
     }
 });
 
+globalThis.addEventListener("resize", () => posicionarMarca(false));
+document.fonts.ready.then(() => posicionarMarca(false));
+
+document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && estado.tela === "sacola" && !elementos.dialogo.open) {
+        fecharFolha();
+    }
+});
+
 globalThis.addEventListener("offline", () => { elementos.semConexao.hidden = false; });
 globalThis.addEventListener("online", atualizarCardapio);
 
@@ -975,6 +1109,8 @@ globalThis.addEventListener("unhandledrejection", () => {
         irPara("erro");
     }
 });
+
+elementos.cabecalho.querySelector(".ajuda").insertAdjacentHTML("afterbegin", icone("ajuda"));
 
 setInterval(async () => {
     const agora = Date.now();
@@ -987,7 +1123,7 @@ setInterval(async () => {
     if (emCompra && agora - ultimaAtualizacao > SEGUNDOS_ATUALIZAR_CARDAPIO * 1000) {
         const antes = JSON.stringify(cardapio);
         await atualizarCardapio();
-        if (antes !== JSON.stringify(cardapio) && ["cardapio", "sacola", "resumo"].includes(estado.tela)) {
+        if (antes !== JSON.stringify(cardapio) && !folhaFechando && ["cardapio", "sacola", "resumo"].includes(estado.tela)) {
             desenhar();
         }
     }
