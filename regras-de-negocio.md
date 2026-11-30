@@ -65,7 +65,7 @@ A classificação é a usada pelo RUP, derivada do trabalho do Business Rules Gr
 | **Parcial** | A garantia está incompleta |
 | **Não** | Nada garante a regra |
 
-A implementação foi verificada por leitura do código, sem executar os testes. As abreviações de origem (A3, TEMA, VG, PR, E-nn, BD, COD) são as da [seção 1.4 dos requisitos](requisitos.md#14-referências-e-origens).
+A implementação foi revisada por leitura do código em 30/11/2026, nas branches `feat/cadastro-produtos` e `feat/totem`. As abreviações de origem (A3, TEMA, VG, PR, E-nn, BD, COD) são as da [seção 1.4 dos requisitos](requisitos.md#14-referências-e-origens).
 
 ---
 
@@ -75,7 +75,7 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 |---|---|---|
 | Produto | Item vendido pela lanchonete | tabela `produtos` |
 | Categoria | Grupo de produtos | tabela `categorias` |
-| Sacola | Itens escolhidos antes de o pedido ser gravado | ainda não existe |
+| Sacola | Itens escolhidos antes de o pedido ser gravado | memória do totem (`totem.js`) |
 | Pedido | Compra registrada, com itens, total e situação | `Pedido` |
 | Item do pedido | Produto, quantidade, preço aplicado e subtotal | `ItemPedido` |
 | Número de chamada | Número do pedido, único no dia | `numero_chamada` |
@@ -97,7 +97,7 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 |---|---|---|---|---|---|---|
 | RN-01 | Um pedido deve ter ao menos um item, sem item nulo, e cada item deve ter de 1 a 10 unidades | RE | RF-09, RF-10, RF-20 | COD e BD (`feat/gabriel-setup-ambiente`). Evita pedido vazio e quantidade exagerada; E06 usa o mesmo limite | Aprovada | Sim |
 | RN-02 | *Reservada.* Texto não encontrado no repositório | — | — | D-01 | TBD | — |
-| RN-03 | Cada item deve guardar uma cópia do preço do produto no momento da confirmação, não negativa e com no máximo duas casas decimais | RE | RF-21 | COD (`ItemPedido`). Mudanças no cardápio não alteram pedidos antigos | Aprovada | Parcial: o formato é validado, mas o preço vem de quem chama a API (DEF-01) |
+| RN-03 | Cada item deve guardar uma cópia do preço do produto no momento da confirmação, não negativa e com no máximo duas casas decimais | RE | RF-21 | COD (`ItemPedido`). Mudanças no cardápio não alteram pedidos antigos | Aprovada | Sim |
 | RN-04 | *Reservada.* O diagrama de casos de uso a associa a "Confirmar Pedido" | — | — | D-01 | TBD | — |
 | RN-05 | A situação de um pedido só pode mudar pelas transições da seção 4.1 | RO | RF-39 | COD (`StatusPedido`). Impede pular etapas ou reabrir pedido encerrado | Aprovada | Sim |
 | RN-06 | *Reservada.* O diagrama de casos de uso a associa a "Simular Pagamento" | — | — | D-01 | TBD | — |
@@ -112,23 +112,23 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 
 | ID | Regra | Tipo | RF | Origem e justificativa | Situação | Impl. |
 |---|---|---|---|---|---|---|
-| RN-11 | Todo produto deve pertencer a uma categoria, e o nome da categoria é único | RE | RF-02, RF-51 | BD. Organiza o cardápio | Aprovada | Sim (banco) |
-| RN-12 | O preço de um produto deve ser maior que zero | RE | RF-46, RF-48 | BD. Não há produto gratuito no cadastro | Aprovada | Sim (banco) |
-| RN-13 | Um produto com controle de estoque e saldo zero deve aparecer como "Esgotado" e não pode ser adicionado | RO | RF-05, RF-22 | E03. Evita vender o que não existe | Aprovada | Não |
-| RN-14 | Um produto inativo não deve aparecer no totem nem entrar em pedido | RO | RF-23 | Proposta: o campo `ativo` existe, mas seu efeito não está definido | Proposta | Não |
-| RN-15 | Um produto presente em algum pedido deve ser desativado, não excluído; sem histórico, pode ser excluído | RO | RF-49, RF-50 | Proposta que concilia a exclusão pedida no TEMA com a preservação do histórico (D-12) | Proposta | Não |
+| RN-11 | Todo produto deve pertencer a uma categoria, e o nome da categoria é único | RE | RF-02, RF-51 | BD. Organiza o cardápio | Aprovada | Sim |
+| RN-12 | O preço de um produto deve ser maior que zero | RE | RF-46, RF-48 | BD. Não há produto gratuito no cadastro | Aprovada | Sim |
+| RN-13 | Um produto com controle de estoque e saldo zero deve aparecer como "Esgotado" e não pode ser adicionado | RO | RF-05, RF-22 | E03. Evita vender o que não existe | Aprovada | Sim |
+| RN-14 | Um produto inativo não deve aparecer no totem nem entrar em pedido | RO | RF-23 | Proposta, já implementada: o efeito do campo `ativo` não estava definido | Proposta | Sim |
+| RN-15 | Um produto presente em algum pedido deve ser desativado, não excluído; sem histórico, pode ser excluído | RO | RF-49, RF-50 | Proposta que concilia a exclusão pedida no TEMA com a preservação do histórico (D-12) | Proposta | Sim |
 
 ### 3.3 Sacola e sessão do totem
 
 | ID | Regra | Tipo | RF | Origem e justificativa | Situação | Impl. |
 |---|---|---|---|---|---|---|
-| RN-16 | O limite de 10 unidades deve valer por produto no pedido, somando linhas repetidas | RO | RF-10 | Proposta: hoje o limite é por linha (DEF-08) | Proposta | Não |
-| RN-17 | Com a sacola vazia, o pagamento não pode ser iniciado | RO | RF-09 | E04. Prevenir é melhor que avisar | Aprovada | Parcial: a API recusa pedido vazio; falta a tela |
-| RN-18 | Se um item da sacola esgotar, o pagamento fica bloqueado até ele ser removido | RO | RF-11, RF-22 | E05. O saldo pode mudar durante a compra | Aprovada | Não |
-| RN-19 | Após 30 s sem toque, abre-se um aviso com contagem de 15 s; ao zerar, o pedido é cancelado (`CANCELADO`), sem apagar o registro. Não vale em "Processando" nem em "Pedido confirmado" | ER | RF-15 | E01 e D-19. Libera o totem e preserva o histórico | Aprovada | Não |
-| RN-20 | "Recomeçar pedido" só apaga a sacola após confirmação | ER | RF-14 | E02. Ação destrutiva exige confirmação | Aprovada | Não |
-| RN-21 | Depois de "Pedido confirmado", o totem volta sozinho ao início | ER | RF-37 | PR p.10. Tempo em D-13 | Aprovada (tempo TBD) | Não |
-| RN-22 | Um novo pedido deve começar sem itens, nome ou escolhas do cliente anterior | ER | RF-01 | Proposta: privacidade em terminal de uso público | Proposta | Não |
+| RN-16 | O limite de 10 unidades deve valer por produto no pedido, somando linhas repetidas | RO | RF-10 | Proposta, já implementada (DEF-08) | Proposta | Sim |
+| RN-17 | Com a sacola vazia, o pagamento não pode ser iniciado | RO | RF-09 | E04. Prevenir é melhor que avisar | Aprovada | Sim |
+| RN-18 | Se um item da sacola esgotar, o pagamento fica bloqueado até ele ser removido | RO | RF-11, RF-22 | E05. O saldo pode mudar durante a compra | Aprovada | Sim |
+| RN-19 | Após 30 s sem toque, abre-se um aviso com contagem de 15 s; ao zerar, o pedido é cancelado (`CANCELADO`), sem apagar o registro. Não vale em "Processando" nem em "Pedido confirmado" | ER | RF-15 | E01 e D-19. Libera o totem e preserva o histórico | Aprovada | Sim |
+| RN-20 | "Recomeçar pedido" só apaga a sacola após confirmação | ER | RF-14 | E02. Ação destrutiva exige confirmação | Aprovada | Sim |
+| RN-21 | Depois de "Pedido confirmado", o totem volta sozinho ao início | ER | RF-37 | PR p.10. Tempo em D-13 | Aprovada (tempo TBD) | Sim |
+| RN-22 | Um novo pedido deve começar sem itens, nome ou escolhas do cliente anterior | ER | RF-01 | Proposta: privacidade em terminal de uso público | Proposta | Sim |
 
 **Observação sobre pedido já gravado:** o pedido é gravado ao confirmar o pagamento (D-19). Se o cliente abandonar o totem depois disso, o pedido vai para `CANCELADO` (RN-07 permite o cancelamento nessa situação).
 
@@ -139,10 +139,10 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 | RN-23 | Todo pedido novo começa em `AGUARDANDO_PAGAMENTO` | RE | RF-20 | COD. Só segue para o preparo depois de pago | Aprovada | Sim |
 | RN-24 | O total do pedido é a soma dos subtotais, calculada pelo sistema | CA | RF-08, RF-20 | COD e BD. O total não é aceito de fora | Aprovada | Sim |
 | RN-25 | Os itens de um pedido registrado não podem ser alterados | RE | RF-20 | COD (não há operação de alteração e a lista é imutável). Integridade financeira | Aprovada | Sim |
-| RN-26 | O reenvio da mesma chave deve devolver o pedido já criado | ER | RF-25 | Proposta: completa a RN-09 sem mostrar erro ao cliente | Proposta | Não |
-| RN-27 | O número de chamada deve ser sequencial no dia, maior que zero e único. Aparece junto ao nome do cliente | RE | RF-26 | BD. Evita chamar dois pedidos pelo mesmo número. Decidido em D-02 | Aprovada | Sim (banco) |
-| RN-28 | O nome do cliente é obrigatório e deve ter de 2 a 20 letras | RE | RF-17 | E07 e E08. É a forma de chamar o cliente. Acentos e espaços são aceitos, e só as letras contam (D-10) | Aprovada | Não |
-| RN-29 | Todo pedido do totem deve registrar "Comer aqui" ou "Levar" | RE | RF-18 | PR p.6. Define a embalagem | Aprovada | Não |
+| RN-26 | O reenvio da mesma chave deve devolver o pedido já criado | ER | RF-25 | Proposta: completa a RN-09 sem mostrar erro ao cliente | Proposta | Sim |
+| RN-27 | O número de chamada deve ser sequencial no dia, maior que zero e único. Aparece junto ao nome do cliente | RE | RF-26 | BD. Evita chamar dois pedidos pelo mesmo número. Decidido em D-02 | Aprovada | Sim |
+| RN-28 | O nome do cliente é obrigatório e deve ter de 2 a 20 letras | RE | RF-17 | E07 e E08. É a forma de chamar o cliente. Acentos e espaços são aceitos, e só as letras contam (D-10) | Aprovada | Sim |
+| RN-29 | Todo pedido do totem deve registrar "Comer aqui" ou "Levar" | RE | RF-18 | PR p.6. Define a embalagem | Aprovada | Sim |
 
 ### 3.5 Pagamento
 
@@ -152,13 +152,13 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 | RN-31 | As formas aceitas são `PIX`, `CARTAO_CREDITO` e `CARTAO_DEBITO` | RE | RF-28, RF-33 | COD. Dinheiro fica fora do MVP (D-03) | Aprovada | Sim |
 | RN-32 | O valor do pagamento é o total do pedido e deve ser maior que zero | CA | RF-28 | COD e BD. Não há pagamento parcial | Aprovada | Sim |
 | RN-33 | Um pagamento aprovado muda o pedido para `RECEBIDO` na mesma transação | ER | RF-30 | COD. Os dois registros não podem se contradizer | Aprovada | Sim |
-| RN-34 | Um pagamento recusado mantém o pedido aguardando e permite nova tentativa | ER | RF-31 | E09 e COD. O cliente não perde o pedido | Aprovada | Sim (back-end) |
-| RN-35 | Um pedido pode ter no máximo um pagamento aprovado | RE | RF-28 | BD (índice único). Evita cobrança em duplicidade | Aprovada | Sim (banco) |
-| RN-36 | Um pedido só pode passar a `RECEBIDO` com pagamento aprovado | RO | RF-42 | VG 3.6 (consistência). O painel viola a regra (DEF-04) | Aprovada | Parcial |
+| RN-34 | Um pagamento recusado mantém o pedido aguardando e permite nova tentativa | ER | RF-31 | E09 e COD. O cliente não perde o pedido | Aprovada | Sim |
+| RN-35 | Um pedido pode ter no máximo um pagamento aprovado | RE | RF-28 | BD (índice único). Evita cobrança em duplicidade | Aprovada | Sim (código e banco) |
+| RN-36 | Um pedido só pode passar a `RECEBIDO` com pagamento aprovado | RO | RF-42 | VG 3.6 (consistência) | Aprovada | Sim |
 | RN-37 | O pagamento feito no totem não depende de funcionário | RE | RF-28 | BD (migration V1.2). O cliente paga sozinho | Aprovada | Sim |
-| RN-38 | Cancelar durante o pagamento mantém o pedido salvo | ER | RF-35 | E11 | Aprovada | Não |
-| RN-39 | Quando o tempo do Pix acabar, o cliente pode gerar novo código ou trocar a forma | ER | RF-34 | E10. Tempo em D-13 | Aprovada (tempo TBD) | Não |
-| RN-40 | Se o registro do pedido falhar, nenhum valor é cobrado | ER | RF-67 | E12 | Aprovada | Não |
+| RN-38 | Cancelar durante o pagamento mantém o pedido salvo | ER | RF-35 | E11 | Aprovada | Sim |
+| RN-39 | Quando o tempo do Pix acabar, o cliente pode gerar novo código ou trocar a forma | ER | RF-34 | E10. Tempo em D-13 | Aprovada (tempo TBD) | Parcial: as opções existem, mas o tempo só acaba pelo botão de demonstração |
+| RN-40 | Se o registro do pedido falhar, nenhum valor é cobrado | ER | RF-67 | E12 | Aprovada | Sim |
 | RN-41 | Pagamento aprovado sem pedido gravado deve gerar um código para o atendimento manual | ER | RF-71 | E13. Fica fora do MVP (D-04) | Fora do MVP (D-04) | Não |
 
 ### 3.6 Estoque
@@ -167,14 +167,14 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 |---|---|---|---|---|---|---|
 | RN-42 | O estoque é contado em unidades do produto, e cada produto indica se tem controle de estoque | RE | RF-46, RF-52 | COD e BD. Bebidas preparadas na hora, por exemplo, ficam sem controle nos dados de desenvolvimento | Aprovada | Sim |
 | RN-43 | O saldo de um produto nunca pode ficar negativo | RE | RF-53, RF-56 | COD e BD | Aprovada | Sim |
-| RN-44 | A baixa por venda exige saldo suficiente e ocorre uma única vez por pedido e produto; produto sem controle é ignorado | RO | RF-56 | COD e BD (`feat/estoque`) | Aprovada | Parcial: o fluxo de pedido não chama a baixa |
-| RN-45 | O estorno exige uma baixa anterior, devolve exatamente a quantidade baixada e ocorre uma única vez | RO | RF-57 | COD e BD | Aprovada | Parcial: nada chama o estorno |
-| RN-46 | Uma entrada exige quantidade maior que zero, funcionário e estoque cadastrado | RO | RF-52 | COD (`feat/estoque-entradas-ajustes`) | Aprovada | Parcial: sem tela ou API |
-| RN-47 | Um ajuste deve ser diferente de zero, ter funcionário e motivo (até 255 caracteres) e não deixar o saldo negativo | RO | RF-53 | COD e BD. Todo acerto manual precisa de justificativa | Aprovada | Parcial: sem tela ou API |
-| RN-48 | Há estoque baixo quando o produto é ativo, tem controle e o saldo é menor ou igual ao mínimo | IN | RF-55, RF-65 | COD | Aprovada | Parcial: sem tela ou API |
-| RN-49 | Todo produto com controle de estoque deve ter um registro de estoque | RE | RF-46 | Proposta: sem o registro, entrada e baixa falham | Proposta | Não |
-| RN-50 | Movimentações não devem ser alteradas nem apagadas | RE | RF-54 | Proposta: a VG 3.4 pede histórico, mas nada impede a alteração no banco | Proposta | Parcial: o código não oferece alteração |
-| RN-51 | A baixa do estoque ocorre quando o pagamento é aprovado. O cancelamento de um pedido já baixado devolve o estoque | ER | RF-56, RF-57 | Decidido em D-06. O diagrama de sequência, que sugeria reservar na criação, fica descartado | Aprovada | Não |
+| RN-44 | A baixa por venda exige saldo suficiente e ocorre uma única vez por pedido e produto; produto sem controle é ignorado | RO | RF-56 | COD e BD (`feat/estoque`) | Aprovada | Sim |
+| RN-45 | O estorno exige uma baixa anterior, devolve exatamente a quantidade baixada e ocorre uma única vez | RO | RF-57 | COD e BD | Aprovada | Sim |
+| RN-46 | Uma entrada exige quantidade maior que zero, funcionário e estoque cadastrado | RO | RF-52 | COD (`feat/estoque-entradas-ajustes`) | Aprovada | Sim |
+| RN-47 | Um ajuste deve ser diferente de zero, ter funcionário e motivo (até 255 caracteres) e não deixar o saldo negativo | RO | RF-53 | COD e BD. Todo acerto manual precisa de justificativa | Aprovada | Sim |
+| RN-48 | Há estoque baixo quando o produto é ativo, tem controle e o saldo é menor ou igual ao mínimo | IN | RF-55, RF-65 | COD | Aprovada | Sim |
+| RN-49 | Todo produto com controle de estoque deve ter um registro de estoque | RE | RF-46 | Proposta: sem o registro, entrada e baixa falham | Proposta | Sim |
+| RN-50 | Movimentações não devem ser alteradas nem apagadas | RE | RF-54 | Proposta: a VG 3.4 pede histórico, mas o banco não impede a alteração | Proposta | Parcial: não há alteração, mas excluir um produto nunca pedido apaga as movimentações dele |
+| RN-51 | A baixa do estoque ocorre quando o pagamento é aprovado. O cancelamento de um pedido já baixado devolve o estoque | ER | RF-56, RF-57 | Decidido em D-06. O diagrama de sequência, que sugeria reservar na criação, fica descartado | Aprovada | Sim |
 
 ### 3.7 Operação
 
@@ -182,19 +182,19 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 |---|---|---|---|---|---|---|
 | RN-52 | A fila mostra os pedidos do dia em `AGUARDANDO_PAGAMENTO`, `RECEBIDO`, `EM_PREPARO` e `PRONTO`, do mais antigo para o mais novo | RO | RF-38 | COD. Atende por ordem de chegada | Aprovada | Sim |
 | RN-53 | A chamada mostra apenas os pedidos do dia em `PRONTO`, com o atualizado mais recentemente primeiro | RO | RF-41 | COD | Aprovada | Sim |
-| RN-54 | Toda mudança de situação deve registrar o responsável e o horário | RE | RF-44 | Proposta: rastreabilidade | Proposta | Não |
-| RN-55 | O cancelamento exige motivo e pode ser feito por atendente ou gerente. Se houver pagamento aprovado, registra-se um reembolso simulado | RO | RF-45 | Decidido em D-05 | Aprovada | Não |
+| RN-54 | Toda mudança de situação deve registrar o responsável e o horário | RE | RF-44 | Proposta: rastreabilidade | Proposta | Parcial: o horário da última mudança é gravado; o responsável, só no cancelamento |
+| RN-55 | O cancelamento exige motivo e pode ser feito por atendente ou gerente. Se houver pagamento aprovado, registra-se um reembolso simulado | RO | RF-45 | Decidido em D-05 | Aprovada | Sim |
 
 ### 3.8 Acesso, clientes e relatórios
 
 | ID | Regra | Tipo | RF | Origem e justificativa | Situação | Impl. |
 |---|---|---|---|---|---|---|
-| RN-56 | Todo funcionário tem um perfil: `GERENTE` ou `ATENDENTE` | RE | RF-59, RF-61 | BD | Aprovada | Parcial: só no banco |
-| RN-57 | O login é único e a senha é gravada somente como hash | RE | RF-60 | BD. Protege a credencial | Aprovada | Parcial: só no banco |
-| RN-58 | Áreas internas só podem ser usadas por funcionário autenticado e autorizado | RO | RF-60, RF-61 | VG 3.2 | Aprovada | Não |
-| RN-59 | Um funcionário é desativado em vez de excluído, e o desativado não acessa o sistema | RO | RF-59 | VG 3.2 prevê a desativação; o bloqueio de acesso é uma proposta | Aprovada (desativação); Proposta (bloqueio) | Não |
-| RN-60 | O cliente cadastrado exige nome; o CPF é opcional, único e com 11 dígitos; o pedido pode existir sem cliente | RE | RF-62 | BD. O totem não exige cadastro | Aprovada | Parcial: só no banco |
-| RN-61 | Relatórios de vendas consideram apenas pedidos com pagamento aprovado e não cancelados | RO | RF-63, RF-64 | Proposta: evita contar venda que não ocorreu | Proposta | Não |
+| RN-56 | Todo funcionário tem um perfil: `GERENTE` ou `ATENDENTE` | RE | RF-59, RF-61 | BD | Aprovada | Sim |
+| RN-57 | O login é único e a senha é gravada somente como hash | RE | RF-60 | BD. Protege a credencial | Aprovada | Sim |
+| RN-58 | Áreas internas só podem ser usadas por funcionário autenticado e autorizado | RO | RF-60, RF-61 | VG 3.2 | Aprovada | Sim |
+| RN-59 | Um funcionário é desativado em vez de excluído, e o desativado não acessa o sistema | RO | RF-59 | VG 3.2 prevê a desativação; o bloqueio de acesso é uma proposta | Aprovada (desativação); Proposta (bloqueio) | Parcial: bloqueia novos logins, mas não encerra a sessão já aberta (DEF-15) |
+| RN-60 | O cliente cadastrado exige nome; o CPF é opcional, único e com 11 dígitos; o pedido pode existir sem cliente | RE | RF-62 | BD. O totem não exige cadastro | Aprovada | Sim |
+| RN-61 | Relatórios de vendas consideram apenas pedidos com pagamento aprovado e não cancelados | RO | RF-63, RF-64 | Proposta: evita contar venda que não ocorreu | Proposta | Sim |
 
 ---
 
@@ -219,7 +219,7 @@ stateDiagram-v2
 |---|---|---|---|
 | (novo) | `AGUARDANDO_PAGAMENTO` | RN-01, RN-09 | Cliente |
 | `AGUARDANDO_PAGAMENTO` | `RECEBIDO` | Pagamento aprovado (RN-36) | Sistema |
-| `AGUARDANDO_PAGAMENTO` | `CANCELADO` | RN-07 | Atendente ou Gerente |
+| `AGUARDANDO_PAGAMENTO` | `CANCELADO` | RN-07 e RN-55; ou totem abandonado (RN-19) | Atendente, Gerente ou Sistema |
 | `RECEBIDO` | `EM_PREPARO` | — | Atendente ou Gerente |
 | `RECEBIDO` | `CANCELADO` | RN-07 e RN-55; reembolso simulado | Atendente ou gerente |
 | `EM_PREPARO` | `PRONTO` | — | Atendente ou Gerente |
@@ -242,15 +242,16 @@ flowchart LR
 |---|---|
 | `APROVADO` | Aceita; avança o pedido |
 | `RECUSADO` | Aceita; o pedido não muda |
+| `REEMBOLSADO` | Gravado pelo sistema ao cancelar um pedido pago; a API recusa |
 | `PENDENTE` | Existe no código e no banco, mas a API recusa. Seu uso (por exemplo, Pix aguardando) não foi definido |
 
-Não há situação de pagamento cancelado ou reembolsado (D-05).
+Não há situação de pagamento cancelado. O reembolso simulado é um novo registro `REEMBOLSADO` (D-05).
 
 ---
 
 ## 5. Permissões por perfil
 
-Os perfis e a matriz abaixo foram decididos (RN-56 e D-08). Hoje o sistema ainda não controla nenhuma permissão.
+Os perfis e a matriz abaixo foram decididos (RN-56 e D-08). O sistema aplica a matriz em `SecurityConfig`. Na rede, criar pedido e pagar são rotas públicas, usadas pelo totem (DEF-14).
 
 | Ação | Cliente (totem) | Atendente | Gerente |
 |---|---|---|---|
@@ -311,24 +312,28 @@ Valores em reais usam decimal exato (`BigDecimal` no Java e `NUMERIC(12,2)` no b
 | RN-47 | `EstoqueServiceTest`: ajustes e recusas; `MovimentacaoEstoqueTest`: motivo longo |
 | RN-48 | `EstoqueIntegracaoIT.deveIdentificarProdutoComEstoqueBaixo` |
 | RN-52, RN-53 | `PedidoOperacaoServiceTest`: listagens; `PedidoOperacaoIT`: pedido pronto na chamada |
+| RN-03 | `PedidoServiceTest.criaPedidoComPrecoDoCadastroENumeroDoDia` (preço do cadastro) |
+| RN-13 | `PedidoServiceTest.recusaQuantidadeMaiorQueOSaldo`; `SistemaIT.pedidoAcimaDoSaldo` e `cardapio` |
+| RN-14 | `PedidoServiceTest.recusaProdutoInexistenteOuInativo`; `SistemaIT.cardapioEscondeProdutoInativo` |
+| RN-15 | `ProdutoServiceTest.naoExcluiProdutoComPedidos`; `SistemaIT.produtoComPedidoNaoEExcluido` |
+| RN-16 | `PedidoServiceTest.recusaMaisDeDezUnidadesDoMesmoProduto` |
+| RN-19, RN-26 | `SistemaIT.chaveRepetidaEAbandono` (parte do servidor) |
+| RN-27 | `SistemaIT.numeroSequencial` |
+| RN-28 | `NomeClienteTest` |
+| RN-36 | `SistemaIT.painelNaoRecebePedidoSemPagamento` |
+| RN-44 | `SistemaIT.fluxoPrincipal` (baixa no pagamento) e `estoqueAcabaAntesDoPagamento` |
+| RN-51, RN-55 | `SistemaIT.cancelamentoDePedidoPago` |
+| RN-57, RN-59 | `FuncionarioServiceTest`; `SistemaIT.login` |
+| RN-58 | `SistemaIT.paginasDaEquipe` e `paginasDoGerente` |
+| RN-60 | `ClienteServiceTest` |
 
 ### 7.2 Casos sugeridos (a criar)
 
 | Regra | Caso | Entrada | Resultado esperado |
 |---|---|---|---|
-| RN-03 | Preço forjado | Produto de R$ 12,90 e requisição com R$ 0,01 | Pedido com R$ 12,90 ou recusado |
-| RN-09 | Chave repetida | Duas criações com a mesma chave | Um único pedido |
-| RN-13 | Produto esgotado | Saldo 0 | Pedido recusado |
-| RN-14 | Produto inativo | `ativo = false` | Pedido recusado |
-| RN-16 | Linhas repetidas | Mesmo produto com 6 e 5 unidades | Recusado |
-| RN-28 | Limites do nome | "", "A", "Al", 20 letras, 21 letras | Aceita só "Al" e 20 letras |
 | RN-29 | Tipo ausente | Pedido sem tipo | Recusado |
+| RN-59 | Sessão aberta | Desativar um funcionário com sessão aberta | Próxima ação negada |
 | RN-35 | Segundo aprovado | Gravar dois aprovados no banco | Segundo recusado |
-| RN-36 | Atalho pelo painel | Marcar `RECEBIDO` sem pagamento | Recusado |
-| RN-44 | Integração com pedido | Pedido de 2 com saldo 10 | Saldo 8 no momento definido em D-06 |
-| RN-58 | Acesso anônimo | Abrir `/operacao` sem login | Negado |
-
-Os casos de RN-14 e RN-16 testam propostas e só valem depois de aprovadas.
 
 ---
 
