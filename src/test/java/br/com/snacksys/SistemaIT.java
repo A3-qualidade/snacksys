@@ -142,9 +142,9 @@ class SistemaIT {
         long id = idDe(enviarPedido(chave, 1));
         assertEquals(id, idDe(enviarPedido(chave, 1)));
 
-        mvc.perform(post("/totem/api/pedidos/{chave}/cancelar", chave)).andExpect(status().isNoContent());
+        mvc.perform(post("/totem/api/pedidos/{chave}/cancelar", chave).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(get("/pedidos/{id}", id).with(user(atendente))).andExpect(jsonPath("$.status").value("CANCELADO"));
-        mvc.perform(post("/totem/api/pedidos/invalida/cancelar")).andExpect(status().isBadRequest());
+        mvc.perform(post("/totem/api/pedidos/invalida/cancelar").with(csrf())).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -360,7 +360,7 @@ class SistemaIT {
     }
 
     private ResultActions enviarPedido(UUID chave, int quantidade) throws Exception {
-        return mvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content("""
+        return mvc.perform(post("/pedidos").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
                 {"chaveIdempotencia": "%s", "nomeChamada": "Zuleica", "tipoConsumo": "LEVAR",
                  "itens": [{"produtoId": %d, "quantidade": %d, "precoUnitario": 0.01}]}
                 """.formatted(chave, produtoId, quantidade)));
@@ -376,7 +376,7 @@ class SistemaIT {
     }
 
     private ResultActions pagar(long id, String resultado) throws Exception {
-        return mvc.perform(post("/pedidos/{id}/pagamentos", id).contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/pedidos/{id}/pagamentos", id).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"forma\": \"PIX\", \"resultado\": \"" + resultado + "\"}"));
     }
 
