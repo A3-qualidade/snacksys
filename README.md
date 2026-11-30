@@ -1,6 +1,16 @@
 # SnackSys 🍔🍟
 
-A comprehensive diner management system developed as a university project to streamline ordering, table management, and billing.
+Sistema de gestão de lanchonete com totem de autoatendimento, desenvolvido como projeto da disciplina de Garantia e Qualidade de Software.
+
+## Documentação
+
+- [Visão geral](visao-geral.md)
+- [Requisitos](requisitos.md)
+- [Regras de negócio](regras-de-negocio.md)
+- [Decisões](decisoes.md)
+- [Catálogo de erros](docs/catalogo-de-erros.md)
+- [Modelagem](docs/modelagem/README.md)
+- [Protótipo](prototipos/README.md)
 
 ## Configuração do ambiente de desenvolvimento
 
