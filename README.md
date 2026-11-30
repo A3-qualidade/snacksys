@@ -106,6 +106,8 @@ Os logins de demonstração são criados pelos [dados iniciais](#dados-iniciais-
 }
 ```
 
+Todo `POST` exige o token CSRF: faça antes um `GET /totem/api/cardapio`, guarde o cookie `XSRF-TOKEN` e envie o valor dele no cabeçalho `X-XSRF-TOKEN`, junto com o cookie. Sem o token, a resposta é 403.
+
 ### Pagamento simulado
 
 Após criar um pedido, registre o pagamento em `POST /pedidos/{id}/pagamentos` com uma das formas `PIX`, `CARTAO_CREDITO` ou `CARTAO_DEBITO`. O campo `resultado` simula a resposta do pagamento (`APROVADO` ou `RECUSADO`); quando aprovado, o pedido avança automaticamente para `RECEBIDO`. Exemplo:

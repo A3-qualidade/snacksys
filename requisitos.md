@@ -105,7 +105,7 @@ Cada requisito tem duas classificações independentes. A **situação** diz se 
 
 **Verificação:** **T** teste, **I** inspeção, **A** análise e **D** demonstração.
 
-> A coluna Implementação foi revisada por leitura do código em 30/11/2026, nas branches `feat/cadastro-produtos` e `feat/totem`. A última execução dos testes, no mesmo dia, teve 191 testes sem falhas (147 unitários e 44 de integração e sistema). As telas do totem não têm testes automatizados.
+> A coluna Implementação foi revisada por leitura do código em 30/11/2026, nas branches `feat/cadastro-produtos` e `feat/totem`. A última execução dos testes, no mesmo dia, teve 194 testes sem falhas (147 unitários e 47 de integração e sistema). As telas do totem não têm testes automatizados.
 
 ---
 
@@ -418,7 +418,7 @@ O TEMA pede **usabilidade, segurança e desempenho**. Os demais atributos vêm d
 |---|---|---|---|---|---|---|
 | RNF-16 | O código deve separar controladores, serviços e acesso a dados | Média | Aprovado | Sim | I | COD |
 | RNF-17 | A cobertura de testes deve ser de pelo menos 75% | Alta | Aprovado | Sim: 98,3% das linhas Java em 30/11/2026, e o build falha abaixo de 75%. O JavaScript do totem não é medido | A | A3 |
-| RNF-18 | O código deve passar no quality gate (segurança, confiabilidade, manutenibilidade, duplicação e complexidade) | Alta | Aprovado | Parcial: o SonarQube Cloud roda no CI, mas não bloqueia; resultado não verificado | A | A3 |
+| RNF-18 | O código deve passar no quality gate (segurança, confiabilidade, manutenibilidade, duplicação e complexidade) | Alta | Aprovado | Sim: aprovado nos PRs #23 e #24 em 30/11/2026 (o gate não mede complexidade), e a regra da `main` exige a aprovação do SonarQube Cloud | A | A3 |
 | RNF-19 | Testes devem rodar automaticamente em push e pull request para a `main` | Alta | Aprovado | Sim | D | A3; CI |
 | RNF-20 | O projeto deve ter testes unitários, de integração, de validação, de sistema e de usabilidade, descritos em um plano de testes | Alta | Aprovado | Parcial: há unitários, de integração e de sistema; faltam o teste de usabilidade e o plano de testes | I | A3; TEMA |
 | RNF-21 | As issues abertas pelo professor devem ser resolvidas até a entrega | Alta | Aprovado | Não verificado | I | A3 |
@@ -521,7 +521,7 @@ Formato: **Dado** (situação inicial), **Quando** (ação), **Então** (resulta
 | Telas de produtos, pedidos, estoque, clientes e relatórios | RF-46, RF-38, RF-58, RF-62, RF-63 | Implementadas |
 | UML de casos de uso, classes e sequência, e BPM | [docs/modelagem](docs/modelagem/README.md) | Há diagramas desatualizados no pagamento |
 | Protótipo de pedidos e estoque | [prototipos](prototipos/README.md) | Só o totem |
-| Cobertura de 75% e quality gate | RNF-17, RNF-18 | Cobertura de 98,3% das linhas Java; quality gate não verificado |
+| Cobertura de 75% e quality gate | RNF-17, RNF-18 | Cobertura de 98,3% das linhas Java; quality gate aprovado nos PRs #23 e #24 |
 | Plano de testes e usabilidade | RNF-20 | **Faltam** o plano e o teste de usabilidade |
 
 ---
@@ -592,7 +592,7 @@ Identificados por leitura do código em 29/11/2026 e revisados da mesma forma em
 | DEF-10 | Não há campo para "Comer aqui" ou "Levar" | RF-18 | Média | Resolvido |
 | DEF-11 | Item sem `produtoId` lança exceção não tratada | RNF-15 | Baixa | Resolvido |
 | DEF-12 | A API aceita preço zero, mas um pedido de total zero não pode ser pago (o banco exige valor maior que zero) | RN-32 | Baixa | Resolvido no cadastro, que não aceita preço zero |
-| DEF-13 | O CI não falha com cobertura abaixo de 75% nem com quality gate reprovado | RNF-17, RNF-18 | Alta | Parcial: a cobertura bloqueia o build; o quality gate não |
+| DEF-13 | O CI não falha com cobertura abaixo de 75% nem com quality gate reprovado | RNF-17, RNF-18 | Alta | Resolvido: a cobertura bloqueia o build, e a regra da `main` exige o quality gate aprovado |
 | DEF-14 | `POST /pedidos/{id}/pagamentos` é público: quem tiver acesso à rede pode marcar como pago um pedido em aberto. O pagamento é simulado | RF-28, RNF-08 | Média | Aberto |
 | DEF-15 | Desativar um funcionário bloqueia novos logins, mas não encerra a sessão que já estava aberta | RF-59, RN-59 | Média | Aberto |
 
