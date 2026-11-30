@@ -35,7 +35,7 @@ Princípio: **prevenir é melhor que avisar**. Sempre que possível, o botão fi
 | E10 | Tempo do Pix esgotado | Tela cheia | Implementar no código |
 | E11 | Cancelar durante o pagamento | Pop-up | Implementar no código |
 | E12 | Falha ao registrar o pedido | Tela cheia | Implementar no código |
-| E13 | Pagamento aprovado, pedido não gravado | Tela cheia | Implementar no código |
+| E13 | Pagamento aprovado, pedido não gravado | Tela cheia | A confirmar |
 | E14 | Sem conexão | Faixa no topo | Implementar no código |
 | E15 | Totem indisponível | Tela cheia | Implementar no código |
 | E16 | Erro inesperado | Tela cheia | Implementar no código |
@@ -89,7 +89,8 @@ Princípio: **prevenir é melhor que avisar**. Sempre que possível, o botão fi
 
 - **Onde:** sacola, no botão "+".
 - **Comportamento:** ao atingir o limite, o "+" fica desabilitado e aparece "Máximo de 10 unidades".
-- **A confirmar:** o valor do limite (sugestão: 10).
+- **Limite:** 10 unidades, o mesmo valor aplicado no código e no banco (regra RN-01).
+- **A confirmar:** se o limite soma linhas repetidas do mesmo produto (regra RN-16).
 
 ### E07 — Nome vazio
 
@@ -134,6 +135,7 @@ Princípio: **prevenir é melhor que avisar**. Sempre que possível, o botão fi
 
 - **Mensagem:** "Seu pagamento foi aprovado, mas houve um problema. Mostre este código ao atendente: #A1B2."
 - **Observação de qualidade:** é o caso mais crítico de integridade de dados. O código precisa permitir que a equipe localize o pagamento e registre o pedido manualmente.
+- **A confirmar:** no código atual o pedido é gravado antes do pagamento, por isso este cenário precisa ser revisto (decisão D-04 em [decisoes.md](../decisoes.md)).
 
 ### E14 — Sem conexão
 
