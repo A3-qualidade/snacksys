@@ -1,0 +1,40 @@
+@font-face { font-family: "Nunito"; src: url("/fonts/nunito.woff2") format("woff2"); font-weight: 400 900; }
+@font-face { font-family: "Baloo 2"; src: url("/fonts/baloo2.woff2") format("woff2"); font-weight: 400 800; }
+
+:root {
+    --marca: #b34a21;
+    --marca-escura: #9a432c;
+    --titulo: #923a22;
+    --texto: #35231d;
+    --texto-suave: #75625a;
+    --fundo: #fff8f0;
+    --superficie: #ffffff;
+    --areia: #f3e8de;
+    --rosado: #fae8dd;
+    --borda: #e6dace;
+    --selo: #f3d9b1;
+    --sucesso: #3f7d51;
+    --sucesso-claro: #e4f1e8;
+    --erro: #a92c25;
+    --erro-claro: #f9e8e6;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font-family: "Nunito", system-ui, sans-serif; line-height: 1.4; }
+h1, h2, h3 { font-family: "Baloo 2", "Nunito", sans-serif; font-style: italic; color: var(--titulo); line-height: 1.15; margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid #d98a5f; outline-offset: 2px; }
+
+.logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.25rem; color: var(--texto); text-decoration: none; }
+.logo-marca { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--marca); color: #fff; }
+
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 2px solid transparent; border-radius: 999px; padding: 12px 28px; font-weight: 800; text-decoration: none; background: var(--marca); color: #fff; }
+.botao:hover:not(:disabled) { background: var(--marca-escura); }
+.botao:disabled { background: var(--areia); color: var(--texto-suave); }
+.botao-claro { background: var(--superficie); color: var(--texto); border-color: var(--borda); }
+.botao-claro:hover:not(:disabled) { background: var(--areia); }
+
+@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition: none !important; } }

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: cabeca('Erro')}"></head>
+<body>
+<main class="central">
+    <div class="painel-central">
+        <a class="logo" th:href="@{/}"><span class="logo-marca">S</span>SnackSys</a>
+        <h1 th:switch="${status}">
+            <span th:case="403">Você não tem acesso a esta página.</span>
+            <span th:case="404">Página não encontrada.</span>
+            <span th:case="400">Dados inválidos.</span>
+            <span th:case="*">Algo deu errado.</span>
+        </h1>
+        <p class="suave" th:text="'Código do erro: ' + ${status}">Código do erro: 500</p>
+        <a class="botao" th:href="@{/}">Voltar ao início</a>
+    </div>
+</main>
+</body>
+</html>
