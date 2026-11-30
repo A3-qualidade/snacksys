@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Totem · SnackSys</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/icone.svg}">
+    <link rel="stylesheet" th:href="@{/css/base.css}">
+    <link rel="stylesheet" th:href="@{/css/totem.css}">
+</head>
+<body>
+<div class="sem-conexao" id="sem-conexao" role="status" hidden>Sem conexão. Tentando reconectar…</div>
+<header class="cabecalho" id="cabecalho" hidden>
+    <span class="logo"><span class="logo-marca">S</span>SnackSys</span>
+    <button class="demo" type="button" data-acao="simular-inatividade" id="demo-inatividade">Simular inatividade (demo)</button>
+    <div class="cabecalho-direita">
+        <span class="tipo" id="tipo-atual" hidden></span>
+        <button class="ajuda" type="button" data-acao="ajuda">Ajuda</button>
+    </div>
+</header>
+<main id="tela"></main>
+<div class="aviso" id="aviso" role="status" hidden></div>
+<dialog id="dialogo"></dialog>
+<noscript>Totem indisponível no momento. Faça seu pedido no caixa.</noscript>
+<script type="module" th:src="@{/js/totem.js}"></script>
+</body>
+</html>
