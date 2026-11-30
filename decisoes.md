@@ -19,8 +19,8 @@ Já estão no código, nos documentos ou no enunciado.
 | DA-07 | Cada item aceita de 1 a 10 unidades | Código e banco |
 | DA-08 | O estoque é controlado por unidade de produto, e o controle é opcional por produto | Código e banco |
 | DA-09 | Perfis de funcionário: Gerente e Atendente | Banco |
-| DA-10 | O totem exige nome (2 a 20 letras) e a escolha entre comer aqui ou levar. Ainda não implementado | Catálogo de erros e protótipo |
-| DA-11 | Cadastro de produtos, gestão de clientes e relatórios fazem parte do sistema. Ainda não implementados | Enunciado e visão geral |
+| DA-10 | O totem exige nome (2 a 20 letras) e a escolha entre comer aqui ou levar | Catálogo de erros e protótipo |
+| DA-11 | Cadastro de produtos, gestão de clientes e relatórios fazem parte do sistema | Enunciado e visão geral |
 | DA-12 | A numeração de regras do código (RN01, RN03, RN05, RN07, RN09, RN10) é mantida no catálogo | Código |
 | DA-13 | Requisitos e regras registram separadamente a situação da decisão e o estado da implementação | Documentação |
 

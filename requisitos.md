@@ -105,7 +105,7 @@ Cada requisito tem duas classificações independentes. A **situação** diz se 
 
 **Verificação:** **T** teste, **I** inspeção, **A** análise e **D** demonstração.
 
-> A coluna Implementação foi preenchida por leitura do código em 29/11/2026. Os testes e a cobertura não foram executados nesta revisão.
+> A coluna Implementação foi revisada por leitura do código em 30/11/2026, nas branches `feat/cadastro-produtos` e `feat/totem`. A última execução dos testes, no mesmo dia, teve 194 testes sem falhas (147 unitários e 47 de integração e sistema). As telas do totem não têm testes automatizados.
 
 ---
 
@@ -126,18 +126,18 @@ flowchart LR
     B --> D[(PostgreSQL)]
 ```
 
-Estado atual: o painel de operação (`/operacao`) e a tela de chamada (`/chamada`) existem em versão simples. As telas do totem existem apenas como protótipo. As telas de gestão não existem.
+Estado atual: existem o totem (`/totem`), o painel de operação e o histórico (`/operacao`), a tela de chamada (`/chamada`) e as telas de gestão (`/gestao`) de produtos, categorias, estoque, clientes, funcionários e relatórios. As áreas internas exigem login.
 
 ### 2.2 Funções do produto
 
 | Grupo | Funções | Estado geral |
 |---|---|---|
-| Totem | Cardápio, sacola, identificação, pagamento e confirmação | Só protótipo; há API de pedido e pagamento |
-| Operação | Fila do dia, mudança de situação, cancelamento e chamada | Implementado em versão básica |
-| Produtos | Cadastro e categorias | Só tabelas e dados de desenvolvimento |
-| Estoque | Entrada, ajuste, baixa, estorno, histórico e alerta | Serviço sem tela, sem API e sem ligação com o pedido |
-| Acesso e clientes | Funcionários, login, perfis e clientes | Só tabelas |
-| Relatórios | Vendas, mais vendidos e estoque baixo | Só a consulta de estoque baixo |
+| Totem | Cardápio, sacola, identificação, pagamento e confirmação | Implementado; o chamado de atendente e o tempo do Pix são só demonstração |
+| Operação | Fila do dia, mudança de situação, cancelamento e chamada | Implementado, com histórico e cancelamento com motivo |
+| Produtos | Cadastro e categorias | Implementado |
+| Estoque | Entrada, ajuste, baixa, estorno, histórico e alerta | Implementado e ligado ao pagamento e ao cancelamento |
+| Acesso e clientes | Funcionários, login, perfis e clientes | Implementado |
+| Relatórios | Vendas, mais vendidos e estoque baixo | Implementado |
 
 ### 2.3 Usuários
 
@@ -172,14 +172,14 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 
 | Interface | Descrição |
 |---|---|
-| Usuário (totem) | Segue o protótipo e o catálogo de erros |
-| Usuário (operação) | Páginas `/operacao` e `/chamada`; não há protótipo no repositório |
-| Usuário (gestão) | Não há tela nem protótipo, embora o TEMA peça protótipo de pedidos e estoque |
+| Usuário (totem) | Página `/totem`; tem o protótipo como referência inicial e segue o catálogo de erros |
+| Usuário (operação) | Páginas `/operacao`, `/operacao/historico` e `/chamada`; não há protótipo no repositório |
+| Usuário (gestão) | Páginas em `/gestao`; não há protótipo, embora o TEMA peça protótipo de pedidos e estoque |
 | Hardware | Tela sensível ao toque (P-01). Sem leitor de cartão, impressora ou pager |
 | Software | PostgreSQL 17, com esquema versionado por Flyway. Sem serviço externo de pagamento |
 | Comunicação | HTTP |
 
-**API existente (COD):**
+**Rotas existentes (COD):**
 
 | Método e caminho | Função |
 |---|---|
@@ -189,7 +189,18 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | `GET /pedidos/{id}/pagamentos` | Lista as tentativas de pagamento |
 | `GET /operacao` | Painel de operação |
 | `POST /operacao/pedidos/{id}/status` | Muda a situação de um pedido |
+| `POST /operacao/pedidos/{id}/cancelar` | Cancela um pedido, com motivo |
+| `GET /operacao/historico` | Histórico de pedidos por data |
 | `GET /chamada` | Tela de pedidos prontos |
+| `GET /totem` | Totem de autoatendimento |
+| `GET /totem/api/cardapio` | Cardápio com vitrines e disponibilidade |
+| `POST /totem/api/pedidos/{chave}/cancelar` | Cancela o pedido não pago de um totem abandonado |
+| `GET /login` | Entrada dos funcionários |
+| `/gestao/produtos`, `/gestao/categorias` | Cadastro de produtos e categorias (gerente) |
+| `/gestao/estoque` | Saldos e histórico (ambos os perfis); entrada e ajuste (gerente) |
+| `/gestao/clientes` | Cadastro de clientes (ambos os perfis) |
+| `/gestao/funcionarios` | Cadastro de funcionários (gerente) |
+| `GET /gestao/relatorios` | Vendas, mais vendidos e estoque baixo (gerente) |
 
 ### 3.2 Requisitos funcionais
 
@@ -197,42 +208,42 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
-| RF-01 | O totem deve exibir uma tela de espera com a ação "Começar pedido" e iniciar um novo pedido ao toque | Alta | Aprovado | Não | D | PR p.1; E01 |
-| RF-02 | O totem deve exibir o cardápio por categorias, com foto, nome e preço de cada produto | Alta | Aprovado | Não | D, T | PR p.2; VG 3.1 |
-| RF-03 | O totem deve permitir navegar entre as categorias Salgados, Sanduíches, Doces, Cafés, Sucos e Chás, além das vitrines Mais pedidos e Novidades (D-07) | Alta | Aprovado | Não | D | PR p.2; VG 3.1 |
-| RF-04 | O totem deve permitir consultar a descrição e os detalhes de um produto. Falta a tela no protótipo | Média | Aprovado | Não | D | VG 3.1 |
-| RF-05 | O totem deve marcar o produto sem estoque como "Esgotado" e impedir que ele seja adicionado | Alta | Aprovado | Não | T, D | E03; PR p.2 |
+| RF-01 | O totem deve exibir uma tela de espera com a ação "Começar pedido" e iniciar um novo pedido ao toque | Alta | Aprovado | Sim | D | PR p.1; E01 |
+| RF-02 | O totem deve exibir o cardápio por categorias, com foto, nome e preço de cada produto | Alta | Aprovado | Sim | D, T | PR p.2; VG 3.1 |
+| RF-03 | O totem deve permitir navegar entre as categorias Salgados, Sanduíches, Doces, Cafés, Sucos e Chás, além das vitrines Mais pedidos e Novidades (D-07) | Alta | Aprovado | Sim | D | PR p.2; VG 3.1 |
+| RF-04 | O totem deve permitir consultar a descrição e os detalhes de um produto. Falta a tela no protótipo | Média | Aprovado | Sim | D | VG 3.1 |
+| RF-05 | O totem deve marcar o produto sem estoque como "Esgotado" e impedir que ele seja adicionado | Alta | Aprovado | Sim | T, D | E03; PR p.2 |
 
 #### 3.2.2 Totem: sacola e sessão
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
-| RF-06 | O totem deve adicionar um produto à sacola com um toque e avisar "Item adicionado à sacola" | Alta | Aprovado | Não | T, D | PR p.3 |
-| RF-07 | O totem deve permitir aumentar a quantidade, diminuir e remover itens da sacola | Alta | Aprovado | Não | T | PR p.4 |
-| RF-08 | O sistema deve recalcular e exibir o total quando a sacola mudar | Alta | Aprovado | Parcial | T | PR p.4; COD calcula o total ao criar o pedido |
-| RF-09 | O sistema deve impedir o pagamento com a sacola vazia e exibir "Sua sacola está vazia" | Alta | Aprovado | Parcial | T, D | E04; a API recusa pedido sem itens |
-| RF-10 | O sistema deve limitar cada item a 10 unidades, desabilitar o "+" e exibir "Máximo de 10 unidades" | Média | Aprovado | Parcial | T | E06; COD e BD limitam a 10 |
-| RF-11 | O sistema deve avisar quando um item da sacola esgotar e bloquear o pagamento até a remoção | Média | Aprovado | Não | T | E05 |
-| RF-12 | O totem deve sugerir produtos disponíveis na área "Combina com seu pedido!", sem produtos esgotados (D-14) | Baixa | Aprovado | Não | D | PR p.4 |
+| RF-06 | O totem deve abrir os detalhes do produto ao toque (foto, descrição, preço e quantidade), adicionar à sacola a quantidade escolhida e avisar o cliente. As sugestões da sacola podem ser adicionadas com um toque | Alta | Aprovado | Sim | T, D | PR p.3 |
+| RF-07 | O totem deve permitir aumentar a quantidade, diminuir e remover itens da sacola | Alta | Aprovado | Sim | T | PR p.4 |
+| RF-08 | O sistema deve recalcular e exibir o total quando a sacola mudar | Alta | Aprovado | Sim | T | PR p.4; COD calcula o total ao criar o pedido |
+| RF-09 | O sistema deve impedir o pagamento com a sacola vazia e exibir "Sua sacola está vazia" | Alta | Aprovado | Sim | T, D | E04 |
+| RF-10 | O sistema deve limitar cada item a 10 unidades, desabilitar o "+" e exibir "Máximo de 10 unidades" | Média | Aprovado | Sim | T | E06 |
+| RF-11 | O sistema deve avisar quando um item da sacola esgotar e bloquear o pagamento até a remoção | Média | Aprovado | Sim | T | E05 |
+| RF-12 | O totem deve sugerir produtos disponíveis na área "Combina com seu pedido!", sem produtos esgotados (D-14) | Baixa | Aprovado | Sim | D | PR p.4 |
 | RF-13 | O botão "Editar item" fica fora do MVP (D-14) | Baixa | Aprovado: fora do MVP | Não | D | PR p.4 |
-| RF-14 | O totem deve permitir recomeçar o pedido, apagando a sacola após confirmação | Média | Aprovado | Não | T | E02; PR p.14 |
-| RF-15 | Após 30 s sem toque, o totem deve abrir um aviso com contagem de 15 s e cancelar o pedido ao fim dela (D-19) | Média | Aprovado | Não | T, D | E01; PR p.13 |
-| RF-16 | O botão "Ajuda" deve abrir um aviso que permite chamar um atendente | Baixa | Aprovado | Não | D | E17 |
+| RF-14 | O totem deve permitir recomeçar o pedido, apagando a sacola após confirmação | Média | Aprovado | Sim | T | E02; PR p.14 |
+| RF-15 | Após 30 s sem toque, o totem deve abrir um aviso com contagem de 15 s e cancelar o pedido ao fim dela (D-19) | Média | Aprovado | Sim | T, D | E01; PR p.13 |
+| RF-16 | O botão "Ajuda" deve abrir um aviso que permite chamar um atendente | Baixa | Aprovado | Parcial | D | E17; o botão só mostra a mensagem, sem avisar um atendente |
 
 #### 3.2.3 Identificação e pedido
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
-| RF-17 | O totem deve pedir o nome do cliente em teclado na tela e exigir de 2 a 20 letras | Alta | Aprovado | Não | T | E07, E08; PR p.5, 20, 21 |
-| RF-18 | O totem deve permitir escolher "Comer aqui" ou "Levar" e gravar a escolha no pedido | Alta | Aprovado | Não | T | PR p.6 |
-| RF-19 | O totem deve exibir o resumo (itens, nome, tipo e total) antes do pagamento | Alta | Aprovado | Não | D | PR p.7 |
+| RF-17 | O totem deve pedir o nome do cliente em teclado na tela e exigir de 2 a 20 letras | Alta | Aprovado | Sim | T | E07, E08; PR p.5, 20, 21 |
+| RF-18 | O totem deve permitir escolher "Comer aqui" ou "Levar" e gravar a escolha no pedido | Alta | Aprovado | Sim | T | PR p.6 |
+| RF-19 | O totem deve exibir o resumo (itens, nome, tipo e total) antes do pagamento | Alta | Aprovado | Sim | D | PR p.7 |
 | RF-20 | O sistema deve registrar um pedido com seus itens, na situação `AGUARDANDO_PAGAMENTO`, com o total calculado | Alta | Aprovado | Sim | T | COD (`feat/integracao-pedido-http`) |
-| RF-21 | O sistema deve obter o preço de cada item do cadastro do produto e guardar uma cópia no pedido | Alta | Aprovado | Não | T | COD (comentário de `ItemPedido`, RN03); VG 3.5. Ver DEF-01 |
-| RF-22 | O sistema deve recusar pedido com produto inexistente ou sem saldo suficiente | Alta | Aprovado | Não | T | BPMN; E05; VG 3.3 |
-| RF-23 | O sistema deve recusar pedido com produto inativo | Alta | Proposto: o cadastro tem o campo `ativo`, mas nenhuma fonte diz que ele bloqueia o pedido | Não | T | BD |
+| RF-21 | O sistema deve obter o preço de cada item do cadastro do produto e guardar uma cópia no pedido | Alta | Aprovado | Sim | T | COD (comentário de `ItemPedido`, RN03); VG 3.5 |
+| RF-22 | O sistema deve recusar pedido com produto inexistente ou sem saldo suficiente | Alta | Aprovado | Sim | T | BPMN; E05; VG 3.3 |
+| RF-23 | O sistema deve recusar pedido com produto inativo | Alta | Proposto (já implementado): nenhuma fonte diz que o campo `ativo` bloqueia o pedido | Sim | T | BD |
 | RF-24 | O sistema deve exigir uma chave de idempotência e não gravar dois pedidos com a mesma chave | Alta | Aprovado | Sim | T | COD (RN09); BD |
-| RF-25 | Ao receber de novo uma chave já usada, o sistema deve devolver o pedido existente, sem erro | Média | Proposto: hoje a repetição tende a gerar erro (DEF-06) | Não | T | VG 6 |
-| RF-26 | O sistema deve identificar o pedido para a chamada do cliente pelo nome e pelo número sequencial do dia (D-02) | Alta | Aprovado (D-02) | Parcial | T, D | COD gera número; PR p.10 chama pelo nome |
+| RF-25 | Ao receber de novo uma chave já usada, o sistema deve devolver o pedido existente, sem erro | Média | Proposto (já implementado) | Sim | T | VG 6 |
+| RF-26 | O sistema deve identificar o pedido para a chamada do cliente pelo nome e pelo número sequencial do dia (D-02) | Alta | Aprovado (D-02) | Sim | T, D | COD gera número; PR p.10 chama pelo nome |
 | RF-27 | O sistema deve permitir listar os pedidos e consultar um pedido pelo identificador | Alta | Aprovado | Sim | T | COD (`feat/integracao-pedido-http`) |
 
 #### 3.2.4 Pagamento
@@ -240,15 +251,15 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
 | RF-28 | O sistema deve registrar um pagamento simulado de um pedido, com forma (`PIX`, `CARTAO_CREDITO` ou `CARTAO_DEBITO`) e resultado (`APROVADO` ou `RECUSADO`) | Alta | Aprovado | Sim | T | COD (`feat/formas-pagamento`); README |
-| RF-29 | O totem deve permitir escolher a forma de pagamento, exibindo o total e o aviso "Modo demonstração" | Alta | Aprovado | Não | D | PR p.8 (agrupa crédito e débito em "Cartão") |
+| RF-29 | O totem deve permitir escolher a forma de pagamento, exibindo o total e o aviso "Modo demonstração" | Alta | Aprovado | Sim | D | PR p.8 (agrupa crédito e débito em "Cartão") |
 | RF-30 | Com o pagamento aprovado, o sistema deve mudar o pedido para `RECEBIDO` | Alta | Aprovado | Sim | T | COD |
-| RF-31 | Com o pagamento recusado, o sistema deve manter o pedido e oferecer "Tentar de novo" e "Escolher outra forma" | Alta | Aprovado | Parcial | T | E09; PR p.15; o back-end já mantém o pedido |
+| RF-31 | Com o pagamento recusado, o sistema deve manter o pedido e oferecer "Tentar de novo" e "Escolher outra forma" | Alta | Aprovado | Sim | T | E09; PR p.15 |
 | RF-32 | O sistema deve permitir consultar as tentativas de pagamento de um pedido, da mais recente para a mais antiga | Média | Aprovado | Sim | T | COD |
 | RF-33 | O pagamento em dinheiro fica fora do MVP (D-03). O protótipo ainda mostra a opção e precisa ser ajustado | Média | Aprovado: fora do MVP | Não | T | PR p.8; BD |
-| RF-34 | Quando o tempo do Pix acabar, o totem deve permitir gerar novo código ou escolher outra forma. O tempo depende de D-13 | Baixa | Aprovado | Não | T | E10 |
-| RF-35 | O totem deve permitir cancelar durante o pagamento, com confirmação, mantendo o pedido salvo | Média | Aprovado | Não | T | E11 |
-| RF-36 | Durante o processamento, o totem deve exibir "Simulando o pagamento" e oferecer o controle "Simular falha (demo)" | Média | Aprovado | Não | D | PR p.9; E09 |
-| RF-37 | O totem deve exibir "Pedido confirmado" com a instrução de retirada e voltar sozinho ao início. O tempo depende de D-13 | Alta | Aprovado | Não | D | PR p.10 |
+| RF-34 | Quando o tempo do Pix acabar, o totem deve permitir gerar novo código ou escolher outra forma. O tempo depende de D-13 | Baixa | Aprovado | Parcial | T | E10; as opções existem, mas o tempo só acaba pelo botão de demonstração |
+| RF-35 | O totem deve permitir cancelar durante o pagamento, com confirmação, mantendo o pedido salvo | Média | Aprovado | Sim | T | E11 |
+| RF-36 | Durante o processamento, o totem deve exibir "Simulando o pagamento" e oferecer o controle "Simular falha (demo)" | Média | Aprovado | Sim | D | PR p.9; E09 |
+| RF-37 | O totem deve exibir "Pedido confirmado" com a instrução de retirada e voltar sozinho ao início. O tempo depende de D-13 | Alta | Aprovado | Sim | D | PR p.10 |
 
 #### 3.2.5 Operação
 
@@ -258,60 +269,60 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | RF-39 | O sistema deve permitir avançar a situação do pedido somente pelas transições permitidas | Alta | Aprovado | Sim | T | COD (RN05); VG 3.5 |
 | RF-40 | O sistema deve permitir cancelar um pedido somente antes do preparo | Alta | Aprovado | Sim | T | COD (RN07) |
 | RF-41 | O sistema deve exibir em uma tela de chamada os pedidos prontos do dia, atualizada automaticamente | Alta | Aprovado | Sim | T, D | COD (atualiza a cada 10 s); PR p.10 |
-| RF-42 | Um pedido somente deve passar a `RECEBIDO` quando houver pagamento aprovado | Alta | Aprovado | Parcial | T | VG 3.6. Ver DEF-04 |
-| RF-43 | O sistema deve permitir consultar o histórico de pedidos conforme as permissões do usuário | Média | Aprovado | Parcial | T | VG 3.5; hoje `GET /pedidos` lista tudo, sem permissão nem filtro |
-| RF-44 | O sistema deve registrar quem mudou a situação do pedido e quando | Média | Proposto: rastreabilidade; hoje só há a data da última mudança | Não | T | VG 6 |
-| RF-45 | O cancelamento deve exigir motivo, ser feito por atendente ou gerente e, se houver pagamento aprovado, registrar reembolso simulado (D-05) | Média | Aprovado (D-05) | Não | T | VG 7 |
+| RF-42 | Um pedido somente deve passar a `RECEBIDO` quando houver pagamento aprovado | Alta | Aprovado | Sim | T | VG 3.6 |
+| RF-43 | O sistema deve permitir consultar o histórico de pedidos conforme as permissões do usuário | Média | Aprovado | Sim | T | VG 3.5 |
+| RF-44 | O sistema deve registrar quem mudou a situação do pedido e quando | Média | Proposto: rastreabilidade; só o cancelamento grava o responsável | Parcial | T | VG 6 |
+| RF-45 | O cancelamento deve exigir motivo, ser feito por atendente ou gerente e, se houver pagamento aprovado, registrar reembolso simulado (D-05) | Média | Aprovado (D-05) | Sim | T | VG 7 |
 
 #### 3.2.6 Produtos e categorias
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
-| RF-46 | O sistema deve permitir cadastrar produtos com nome, categoria, descrição, preço e controle de estoque | Alta | Aprovado | Não | T | TEMA; VG 3.3 |
-| RF-47 | O sistema deve permitir consultar produtos | Alta | Aprovado | Não | T | TEMA; VG 3.3 |
-| RF-48 | O sistema deve permitir editar produtos e definir a disponibilidade no totem | Alta | Aprovado | Não | T | TEMA; VG 3.3 |
-| RF-49 | O sistema deve permitir desativar um produto | Alta | Aprovado | Não | T | VG 3.3 |
-| RF-50 | O sistema deve permitir excluir um produto sem histórico de pedidos. Produto com histórico só pode ser desativado (D-12) | Alta | Aprovado (D-12, RN-15) | Não | T | TEMA |
-| RF-51 | O sistema deve permitir organizar os produtos em categorias | Média | Aprovado | Não | T | VG 3.3; BD |
+| RF-46 | O sistema deve permitir cadastrar produtos com nome, categoria, descrição, preço e controle de estoque | Alta | Aprovado | Sim | T | TEMA; VG 3.3 |
+| RF-47 | O sistema deve permitir consultar produtos | Alta | Aprovado | Sim | T | TEMA; VG 3.3 |
+| RF-48 | O sistema deve permitir editar produtos e definir a disponibilidade no totem | Alta | Aprovado | Sim | T | TEMA; VG 3.3 |
+| RF-49 | O sistema deve permitir desativar um produto | Alta | Aprovado | Sim | T | VG 3.3 |
+| RF-50 | O sistema deve permitir excluir um produto sem histórico de pedidos. Produto com histórico só pode ser desativado (D-12) | Alta | Aprovado (D-12, RN-15) | Sim | T | TEMA |
+| RF-51 | O sistema deve permitir organizar os produtos em categorias | Média | Aprovado | Sim | T | VG 3.3; BD |
 
 #### 3.2.7 Estoque
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
-| RF-52 | O sistema deve registrar entradas de estoque, com o funcionário responsável | Alta | Aprovado | Parcial | T | COD (`feat/estoque-entradas-ajustes`); TEMA |
-| RF-53 | O sistema deve registrar ajustes de estoque, com funcionário e motivo | Alta | Aprovado | Parcial | T | COD |
-| RF-54 | O sistema deve permitir consultar o saldo e o histórico de movimentações de um produto | Alta | Aprovado | Parcial | T | COD; VG 3.4 |
-| RF-55 | O sistema deve identificar produtos com estoque baixo | Média | Aprovado | Parcial | T | COD; VG 3.4 |
-| RF-56 | O sistema deve baixar o estoque dos itens vendidos quando o pagamento for aprovado (D-06) | Alta | Aprovado (D-06) | Parcial | T | COD (serviço pronto, sem uso); TEMA |
-| RF-57 | O sistema deve devolver ao estoque os itens de um pedido cancelado depois da baixa (D-05, D-06) | Média | Aprovado (D-05, D-06) | Parcial | T | COD (serviço pronto, sem uso) |
-| RF-58 | O sistema deve oferecer uma tela de controle de estoque para as funções RF-52 a RF-55 | Alta | Aprovado | Não | D | TEMA |
+| RF-52 | O sistema deve registrar entradas de estoque, com o funcionário responsável | Alta | Aprovado | Sim | T | COD (`feat/estoque-entradas-ajustes`); TEMA |
+| RF-53 | O sistema deve registrar ajustes de estoque, com funcionário e motivo | Alta | Aprovado | Sim | T | COD |
+| RF-54 | O sistema deve permitir consultar o saldo e o histórico de movimentações de um produto | Alta | Aprovado | Sim | T | COD; VG 3.4 |
+| RF-55 | O sistema deve identificar produtos com estoque baixo | Média | Aprovado | Sim | T | COD; VG 3.4 |
+| RF-56 | O sistema deve baixar o estoque dos itens vendidos quando o pagamento for aprovado (D-06) | Alta | Aprovado (D-06) | Sim | T | COD; TEMA |
+| RF-57 | O sistema deve devolver ao estoque os itens de um pedido cancelado depois da baixa (D-05, D-06) | Média | Aprovado (D-05, D-06) | Sim | T | COD |
+| RF-58 | O sistema deve oferecer uma tela de controle de estoque para as funções RF-52 a RF-55 | Alta | Aprovado | Sim | D | TEMA |
 
 #### 3.2.8 Funcionários, acesso e clientes
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
-| RF-59 | O sistema deve permitir cadastrar, consultar, editar e desativar funcionários, com cargo e perfil | Média | Aprovado | Não | T | VG 3.2; TEMA; BD |
-| RF-60 | O sistema deve autenticar funcionários por login e senha | Alta | Aprovado | Não | T | VG 3.2; TEMA. Ver DEF-05 |
-| RF-61 | O sistema deve restringir as áreas internas conforme o perfil, segundo a matriz da seção 5 de `regras-de-negocio.md` (D-08) | Alta | Aprovado | Não | T | VG 3.2 |
-| RF-62 | O sistema deve oferecer gestão de clientes (nome, CPF e telefone), sem exigir cadastro no totem | Média | Aprovado; confirmar a obrigatoriedade da tela (D-09) | Não | T | TEMA; BD |
+| RF-59 | O sistema deve permitir cadastrar, consultar, editar e desativar funcionários, com cargo e perfil | Média | Aprovado | Sim | T | VG 3.2; TEMA; BD |
+| RF-60 | O sistema deve autenticar funcionários por login e senha | Alta | Aprovado | Sim | T | VG 3.2; TEMA |
+| RF-61 | O sistema deve restringir as áreas internas conforme o perfil, segundo a matriz da seção 5 de `regras-de-negocio.md` (D-08) | Alta | Aprovado | Sim | T | VG 3.2 |
+| RF-62 | O sistema deve oferecer gestão de clientes (nome, CPF e telefone), sem exigir cadastro no totem | Média | Aprovado; confirmar a obrigatoriedade da tela (D-09) | Sim | T | TEMA; BD |
 
 #### 3.2.9 Relatórios
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
-| RF-63 | O sistema deve apresentar pedidos e vendas por período | Média | Aprovado | Não | T | VG 3.8; TEMA |
-| RF-64 | O sistema deve apresentar os produtos mais vendidos | Média | Aprovado | Não | T | VG 3.8 |
-| RF-65 | O sistema deve apresentar os produtos com estoque baixo | Média | Aprovado | Parcial | T | VG 3.8; COD tem a consulta |
+| RF-63 | O sistema deve apresentar pedidos e vendas por período | Média | Aprovado | Sim | T | VG 3.8; TEMA |
+| RF-64 | O sistema deve apresentar os produtos mais vendidos | Média | Aprovado | Sim | T | VG 3.8 |
+| RF-65 | O sistema deve apresentar os produtos com estoque baixo | Média | Aprovado | Sim | T | VG 3.8; COD tem a consulta |
 
 #### 3.2.10 Erros e falhas
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
 | RF-66 | Ao violar uma regra de pedido ou pagamento, a API deve responder HTTP 400 com o código da regra e a mensagem | Alta | Aprovado | Sim | T | COD |
-| RF-67 | Se o registro do pedido falhar, o totem deve informar que nada foi cobrado e oferecer nova tentativa ou atendente | Média | Aprovado | Não | T | E12 |
-| RF-68 | Sem conexão, o totem deve exibir uma faixa de aviso até a conexão voltar | Baixa | Aprovado | Não | T, D | E14 |
-| RF-69 | Quando indisponível, o totem deve orientar o cliente a pedir no caixa | Baixa | Aprovado | Não | D | E15 |
-| RF-70 | Em erro inesperado, o totem deve exibir o código do erro e permitir voltar ao início | Média | Aprovado | Não | T | E16 |
+| RF-67 | Se o registro do pedido falhar, o totem deve informar que nada foi cobrado e oferecer nova tentativa ou atendente | Média | Aprovado | Sim | T | E12 |
+| RF-68 | Sem conexão, o totem deve exibir uma faixa de aviso até a conexão voltar | Baixa | Aprovado | Sim | T, D | E14 |
+| RF-69 | Quando indisponível, o totem deve orientar o cliente a pedir no caixa | Baixa | Aprovado | Sim | D | E15 |
+| RF-70 | Em erro inesperado, o totem deve exibir o código do erro e permitir voltar ao início | Média | Aprovado | Sim | T | E16 |
 | RF-71 | O cenário de pagamento aprovado com pedido não gravado fica fora do MVP (D-04) | Baixa | Aprovado: fora do MVP | Não | T | E13 |
 
 ### 3.3 Casos de uso
@@ -332,16 +343,16 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 
 | Passo | Ação | Requisitos | Já existe? |
 |---|---|---|---|
-| 1 | O cliente toca em "Começar pedido" | RF-01 | Não |
-| 2 | O sistema exibe o cardápio e o cliente adiciona produtos | RF-02, RF-06 | Não |
-| 3 | O cliente revisa a sacola e toca em "Pagar pedido" | RF-07 a RF-09 | Não |
-| 4 | O cliente informa o nome | RF-17 | Não |
-| 5 | O cliente escolhe "Comer aqui" ou "Levar" | RF-18 | Não |
-| 6 | O cliente confere o resumo | RF-19 | Não |
-| 7 | O cliente escolhe a forma de pagamento e confirma | RF-29 | Não |
-| 8 | O sistema grava o pedido como `AGUARDANDO_PAGAMENTO` ao confirmar o pagamento (D-19) | RF-20 | Sim, pela API |
-| 9 | O sistema processa o pagamento simulado, que é aprovado | RF-28, RF-36 | Sim, pela API |
-| 10 | O pedido passa a `RECEBIDO` e o totem confirma | RF-30, RF-37 | Parcial |
+| 1 | O cliente toca em "Começar pedido" | RF-01 | Sim |
+| 2 | O sistema exibe o cardápio; o cliente abre um produto, escolhe a quantidade e adiciona | RF-02, RF-06 | Sim |
+| 3 | O cliente revisa a sacola e toca em "Pagar pedido" | RF-07 a RF-09 | Sim |
+| 4 | O cliente informa o nome | RF-17 | Sim |
+| 5 | O cliente escolhe "Comer aqui" ou "Levar" | RF-18 | Sim |
+| 6 | O cliente confere o resumo | RF-19 | Sim |
+| 7 | O cliente escolhe a forma de pagamento e confirma | RF-29 | Sim |
+| 8 | O sistema grava o pedido como `AGUARDANDO_PAGAMENTO` ao confirmar o pagamento (D-19) | RF-20 | Sim |
+| 9 | O sistema processa o pagamento simulado, que é aprovado | RF-28, RF-36 | Sim |
+| 10 | O pedido passa a `RECEBIDO` e o totem confirma | RF-30, RF-37 | Sim |
 | 11 | O atendente muda o pedido para `EM_PREPARO` e depois `PRONTO` | RF-39 | Sim |
 | 12 | A tela de chamada exibe o pedido | RF-41 | Sim |
 | 13 | O atendente entrega e marca `ENTREGUE` | RF-39 | Sim |
@@ -370,27 +381,27 @@ O TEMA pede **usabilidade, segurança e desempenho**. Os demais atributos vêm d
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. |
 |---|---|---|---|---|---|
-| RNF-01 | O totem deve responder a um toque em até 2 s em operação normal | Média | Aprovado (D-15) | Não | T |
-| RNF-02 | O sistema deve registrar um pedido em até 3 s em operação normal | Média | Aprovado (D-15) | Não verificado | T |
+| RNF-01 | O totem deve responder a um toque em até 2 s em operação normal | Média | Aprovado (D-15) | Não verificado: tempo não medido | T |
+| RNF-02 | O sistema deve registrar um pedido em até 3 s em operação normal | Média | Aprovado (D-15) | Não verificado: tempo não medido | T |
 
 #### Usabilidade
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
-| RNF-03 | Um cliente sem treinamento deve concluir um pedido simples usando apenas toques | Alta | Proposto: critério para o teste de usabilidade | Não | T, D | TEMA; VG 6 |
-| RNF-04 | As mensagens devem ser em português e seguir o catálogo, prevenindo o erro sempre que possível | Média | Aprovado | Não | I | Catálogo |
-| RNF-05 | As telas de pagamento devem indicar que se trata de demonstração | Alta | Aprovado | Não | I | PR p.8, 9 |
-| RNF-06 | As telas do totem devem seguir o layout do protótipo | Média | Aprovado | Não | I | PR |
+| RNF-03 | Um cliente sem treinamento deve concluir um pedido simples usando apenas toques | Alta | Proposto: critério para o teste de usabilidade | Não verificado: falta o teste com usuários | T, D | TEMA; VG 6 |
+| RNF-04 | As mensagens devem ser em português e seguir o catálogo, prevenindo o erro sempre que possível | Média | Aprovado | Parcial: o texto do E02 difere do catálogo | I | Catálogo |
+| RNF-05 | As telas de pagamento devem indicar que se trata de demonstração | Alta | Aprovado | Sim | I | PR p.8, 9 |
+| RNF-06 | As telas do totem devem ter o protótipo como referência inicial de layout; mudanças aprovadas pelo grupo prevalecem sobre ele | Média | Aprovado | Parcial: o cardápio evoluiu em relação ao protótipo (pop-up do produto e sacola no rodapé) | I | PR |
 
 #### Segurança
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
-| RNF-07 | Senhas devem ser gravadas somente como hash (algoritmo sugerido: BCrypt) | Alta | Aprovado (algoritmo Proposto) | Parcial | T, I | BD (`senha_hash`) |
-| RNF-08 | As áreas internas devem exigir autenticação | Alta | Aprovado | Não | T | VG 3.2 |
+| RNF-07 | Senhas devem ser gravadas somente como hash (algoritmo sugerido: BCrypt) | Alta | Aprovado (algoritmo Proposto) | Sim | T, I | BD (`senha_hash`) |
+| RNF-08 | As áreas internas devem exigir autenticação | Alta | Aprovado | Sim | T | VG 3.2 |
 | RNF-09 | O sistema não deve armazenar dados de cartão | Alta | Aprovado | Sim | I | VG 3.6 |
 | RNF-10 | Senhas reais e tokens não devem ser versionados no repositório | Alta | Aprovado | Sim: o workflow contém apenas a senha descartável do banco de CI | I | README; `.gitignore`; CI |
-| RNF-11 | O sistema deve coletar apenas os dados pessoais necessários e proteger o CPF | Média | Proposto: o A3 cita proteção de dados no contexto | Não | I | A3 |
+| RNF-11 | O sistema deve coletar apenas os dados pessoais necessários e proteger o CPF | Média | Proposto: o A3 cita proteção de dados no contexto | Sim: CPF opcional e mascarado na listagem | I | A3 |
 
 #### Confiabilidade e integridade
 
@@ -398,18 +409,18 @@ O TEMA pede **usabilidade, segurança e desempenho**. Os demais atributos vêm d
 |---|---|---|---|---|---|---|
 | RNF-12 | Valores monetários devem usar tipo decimal exato, com duas casas | Alta | Aprovado | Sim | T, I | COD (`BigDecimal`); BD |
 | RNF-13 | O estoque não deve ficar negativo | Alta | Aprovado | Sim | T | COD; BD |
-| RNF-14 | Operações que gravam mais de um registro relacionado devem ser atômicas | Alta | Aprovado | Parcial: pagamento e estoque usam transação, mas não há operação que una pedido e estoque | T | COD; VG 6 |
-| RNF-15 | Entradas inválidas devem gerar resposta tratada, sem erro interno do servidor | Média | Aprovado | Parcial: ver DEF-06, DEF-07 e DEF-11 | T | VG 6 |
+| RNF-14 | Operações que gravam mais de um registro relacionado devem ser atômicas | Alta | Aprovado | Sim | T | COD; VG 6 |
+| RNF-15 | Entradas inválidas devem gerar resposta tratada, sem erro interno do servidor | Média | Aprovado | Sim | T | VG 6 |
 
 #### Manutenibilidade e testabilidade
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. | Origem |
 |---|---|---|---|---|---|---|
 | RNF-16 | O código deve separar controladores, serviços e acesso a dados | Média | Aprovado | Sim | I | COD |
-| RNF-17 | A cobertura de testes deve ser de pelo menos 75% | Alta | Aprovado | Parcial: o JaCoCo mede, mas o build não falha abaixo da meta; valor atual não verificado | A | A3 |
-| RNF-18 | O código deve passar no quality gate (segurança, confiabilidade, manutenibilidade, duplicação e complexidade) | Alta | Aprovado | Parcial: o SonarQube Cloud roda no CI, mas não bloqueia; resultado não verificado | A | A3 |
+| RNF-17 | A cobertura de testes deve ser de pelo menos 75% | Alta | Aprovado | Sim: 98,3% das linhas Java em 30/11/2026, e o build falha abaixo de 75%. O JavaScript do totem não é medido | A | A3 |
+| RNF-18 | O código deve passar no quality gate (segurança, confiabilidade, manutenibilidade, duplicação e complexidade) | Alta | Aprovado | Sim: aprovado nos PRs #23 e #24 em 30/11/2026 (o gate não mede complexidade), e a regra da `main` exige a aprovação do SonarQube Cloud | A | A3 |
 | RNF-19 | Testes devem rodar automaticamente em push e pull request para a `main` | Alta | Aprovado | Sim | D | A3; CI |
-| RNF-20 | O projeto deve ter testes unitários, de integração, de validação, de sistema e de usabilidade, descritos em um plano de testes | Alta | Aprovado | Parcial: há unitários e de integração | I | A3; TEMA |
+| RNF-20 | O projeto deve ter testes unitários, de integração, de validação, de sistema e de usabilidade, descritos em um plano de testes | Alta | Aprovado | Parcial: há unitários, de integração e de sistema; faltam o teste de usabilidade e o plano de testes | I | A3; TEMA |
 | RNF-21 | As issues abertas pelo professor devem ser resolvidas até a entrega | Alta | Aprovado | Não verificado | I | A3 |
 
 #### Restrições de projeto
@@ -431,8 +442,9 @@ O TEMA pede **usabilidade, segurança e desempenho**. Os demais atributos vêm d
 | Nível | Foco | Ferramenta | Situação |
 |---|---|---|---|
 | Unitário | Regras isoladas | JUnit, Mockito | Existe |
-| Integração | Serviços com PostgreSQL | Spring Boot Test, Failsafe | Existe para estoque e operação |
-| Sistema e validação | Fluxo principal completo | Roteiro de demonstração (Proposto) | A criar |
+| Integração | Serviços com PostgreSQL | Spring Boot Test, Failsafe | Existe para estoque e operação (`EstoqueIntegracaoIT`, `PedidoOperacaoIT`) |
+| Sistema | Fluxo principal completo pelo servidor | Spring Boot Test, MockMvc | Existe (`SistemaIT`) |
+| Validação | Telas do totem, do início à confirmação | Roteiro de demonstração (Proposto) | A criar |
 | Usabilidade | Pessoa nova fazendo um pedido | Roteiro com usuários (Proposto) | A criar |
 | Estático | Qualidade do código | SonarQube Cloud | Existe |
 
@@ -455,21 +467,21 @@ Formato: **Dado** (situação inicial), **Quando** (ação), **Então** (resulta
 | CA-11 | RF-53 | **Dado** saldo 10, **quando** se ajustar em -20, **então** é recusado e o saldo continua 10 | `EstoqueIntegracaoIT.naoDevePermitirSaldoNegativo` |
 | CA-12 | RF-55 | **Dado** saldo 10 e mínimo 15, **quando** consultar estoque baixo, **então** o produto aparece; após entrada de 10, não aparece | `EstoqueIntegracaoIT.deveIdentificarProdutoComEstoqueBaixo` |
 
-### 4.3 Critérios a cobrir
+### 4.3 Demais critérios
 
-| ID | RF | Critério | Situação |
-|---|---|---|---|
-| CA-13 | RF-05 | **Dado** um produto sem estoque, **quando** o cardápio abrir, **então** aparece "Esgotado" e ele não pode ser adicionado | Aprovado (E03) |
-| CA-14 | RF-09 | **Dado** uma sacola com um item, **quando** ele for removido, **então** aparece o estado vazio e não é possível pagar | Aprovado (E04) |
-| CA-15 | RF-11 | **Dado** um item que esgotou, **quando** a sacola abrir, **então** o item mostra o aviso e o pagamento fica bloqueado | Aprovado (E05) |
-| CA-16 | RF-14 | **Dado** itens na sacola, **quando** o cliente confirmar "Recomeçar", **então** a sacola esvazia; se cancelar, nada muda | Aprovado (E02) |
-| CA-17 | RF-15 | **Dado** itens na sacola, **quando** passarem 30 s sem toque, **então** o aviso aparece; após mais 15 s, o pedido é cancelado (D-19) | Aprovado (E01) |
-| CA-18 | RF-17 | **Dado** um nome vazio, com 1 letra ou com mais de 20, **quando** continuar, **então** a mensagem correspondente aparece e o fluxo não avança | Aprovado (E07, E08) |
-| CA-19 | RF-21 | **Dado** um produto de R$ 12,90, **quando** a requisição informar outro preço, **então** o pedido usa R$ 12,90 | Proposto: o preço informado pode ser ignorado ou recusado |
-| CA-20 | RF-22 | **Dado** um produto com 2 unidades, **quando** se pedirem 3, **então** o pedido é recusado | Aprovado (BPMN) |
-| CA-21 | RF-25 | **Dado** um pedido criado, **quando** a mesma chave for enviada de novo, **então** o mesmo pedido é devolvido | Proposto |
-| CA-22 | RF-42 | **Dado** um pedido sem pagamento aprovado, **quando** o painel tentar marcá-lo como `RECEBIDO`, **então** é recusado | Aprovado (VG 3.6) |
-| CA-23 | RF-60, RF-61 | **Dado** um usuário sem login, **quando** acessar `/operacao`, **então** o acesso é negado | Aprovado (VG 3.2) |
+| ID | RF | Critério | Situação | Teste |
+|---|---|---|---|---|
+| CA-13 | RF-05 | **Dado** um produto sem estoque, **quando** o cardápio abrir, **então** aparece "Esgotado" e ele não pode ser adicionado | Aprovado (E03) | `SistemaIT.cardapio` (só a API) |
+| CA-14 | RF-09 | **Dado** uma sacola com um item, **quando** ele for removido, **então** aparece o estado vazio e não é possível pagar | Aprovado (E04) | A criar |
+| CA-15 | RF-11 | **Dado** um item que esgotou, **quando** a sacola abrir, **então** o item mostra o aviso e o pagamento fica bloqueado | Aprovado (E05) | A criar |
+| CA-16 | RF-14 | **Dado** itens na sacola, **quando** o cliente confirmar "Recomeçar", **então** a sacola esvazia; se cancelar, nada muda | Aprovado (E02) | A criar |
+| CA-17 | RF-15 | **Dado** itens na sacola, **quando** passarem 30 s sem toque, **então** o aviso aparece; após mais 15 s, o pedido é cancelado (D-19) | Aprovado (E01) | A criar |
+| CA-18 | RF-17 | **Dado** um nome vazio, com 1 letra ou com mais de 20, **quando** continuar, **então** a mensagem correspondente aparece e o fluxo não avança | Aprovado (E07, E08) | `NomeClienteTest` (só a regra; falta a tela) |
+| CA-19 | RF-21 | **Dado** um produto de R$ 12,90, **quando** a requisição informar outro preço, **então** o pedido usa R$ 12,90 | Proposto: o preço informado pode ser ignorado ou recusado | `PedidoServiceTest.criaPedidoComPrecoDoCadastroENumeroDoDia` |
+| CA-20 | RF-22 | **Dado** um produto com 2 unidades, **quando** se pedirem 3, **então** o pedido é recusado | Aprovado (BPMN) | `PedidoServiceTest.recusaQuantidadeMaiorQueOSaldo`; `SistemaIT.pedidoAcimaDoSaldo` |
+| CA-21 | RF-25 | **Dado** um pedido criado, **quando** a mesma chave for enviada de novo, **então** o mesmo pedido é devolvido | Proposto | `PedidoServiceTest.devolvePedidoExistenteQuandoChaveSeRepete`; `SistemaIT.chaveRepetidaEAbandono` |
+| CA-22 | RF-42 | **Dado** um pedido sem pagamento aprovado, **quando** o painel tentar marcá-lo como `RECEBIDO`, **então** é recusado | Aprovado (VG 3.6) | `SistemaIT.painelNaoRecebePedidoSemPagamento` |
+| CA-23 | RF-60, RF-61 | **Dado** um usuário sem login, **quando** acessar `/operacao`, **então** o acesso é negado | Aprovado (VG 3.2) | `SistemaIT.paginasDaEquipe` |
 
 ---
 
@@ -479,17 +491,17 @@ Formato: **Dado** (situação inicial), **Quando** (ação), **Então** (resulta
 
 | Requisitos | UC | Tela ou erro | Regras | Código principal | Aceitação |
 |---|---|---|---|---|---|
-| RF-01 a RF-05 | UC-01 | PR p.1, 2; E03 | RN-11 a RN-13, RN-22 | A criar | CA-13 |
-| RF-06 a RF-16 | UC-01 | PR p.3, 4, 13, 14, 17, 18; E01, E02, E04 a E06, E17 | RN-01, RN-16 a RN-20 | A criar (limite em `ItemPedido`) | CA-02, CA-03, CA-14 a CA-17 |
-| RF-17 a RF-19 | UC-01 | PR p.5 a 7; E07, E08 | RN-28, RN-29 | A criar | CA-18 |
+| RF-01 a RF-05 | UC-01 | PR p.1, 2; E03 | RN-11 a RN-13, RN-22 | `TotemController`, `CardapioService`, `totem.js` | CA-13 |
+| RF-06 a RF-16 | UC-01 | PR p.3, 4, 13, 14, 17, 18; E01, E02, E04 a E06, E17 | RN-01, RN-16 a RN-20 | `totem.js`, `ItemPedido` | CA-02, CA-03, CA-14 a CA-17 |
+| RF-17 a RF-19 | UC-01 | PR p.5 a 7; E07, E08 | RN-28, RN-29 | `totem.js`, `NomeCliente`, `TipoConsumo` | CA-18 |
 | RF-20 a RF-27 | UC-01 | API `/pedidos` | RN-01, RN-03, RN-09, RN-14, RN-23 a RN-27 | `PedidoController`, `PedidoService`, `Pedido`, `ItemPedido` | CA-01, CA-04, CA-19 a CA-21 |
 | RF-28 a RF-37 | UC-01 | PR p.8 a 10, 15; E09 a E11 | RN-10, RN-21, RN-30 a RN-39 | `PagamentoController`, `PagamentoService`, `Pagamento` | CA-05 a CA-07 |
-| RF-38 a RF-45 | UC-02 | `/operacao`, `/chamada` | RN-05, RN-07, RN-36, RN-52 a RN-55 | `OperacaoController`, `PedidoOperacaoService`, `StatusPedido` | CA-08 a CA-10, CA-22 |
-| RF-46 a RF-51 | UC-03 | A criar | RN-11, RN-12, RN-14, RN-15 | A criar | A criar |
-| RF-52 a RF-58 | UC-04 | A criar | RN-42 a RN-51 | `EstoqueService`, `MovimentacaoEstoque` | CA-11, CA-12, CA-20 |
-| RF-59 a RF-62 | UC-05, UC-06 | A criar | RN-56 a RN-60 | Só tabelas | CA-23 |
-| RF-63 a RF-65 | UC-07 | A criar | RN-48, RN-61 | `EstoqueRepository.consultarEstoqueBaixo` | A criar |
-| RF-66 a RF-71 | UC-01 | E12 a E16 | RN-40, RN-41 | `@ExceptionHandler` dos controladores | CA-02 |
+| RF-38 a RF-45 | UC-02 | `/operacao`, `/operacao/historico`, `/chamada` | RN-05, RN-07, RN-36, RN-52 a RN-55 | `OperacaoController`, `PedidoOperacaoService`, `StatusPedido` | CA-08 a CA-10, CA-22 |
+| RF-46 a RF-51 | UC-03 | `/gestao/produtos`, `/gestao/categorias` | RN-11, RN-12, RN-14, RN-15 | `ProdutoController`, `ProdutoService`, `CategoriaController`, `CategoriaService` | `SistemaIT.cadastroDeProduto`, `SistemaIT.cadastroDeCategoria` |
+| RF-52 a RF-58 | UC-04 | `/gestao/estoque` | RN-42 a RN-51 | `EstoqueController`, `EstoqueService`, `MovimentacaoEstoque` | CA-11, CA-12, CA-20 |
+| RF-59 a RF-62 | UC-05, UC-06 | `/login`, `/gestao/funcionarios`, `/gestao/clientes` | RN-56 a RN-60 | `SecurityConfig`, `FuncionarioService`, `ClienteService` | CA-23 |
+| RF-63 a RF-65 | UC-07 | `/gestao/relatorios` | RN-48, RN-61 | `RelatorioController`, `RelatorioService` | `SistemaIT.fluxoPrincipal` |
+| RF-66 a RF-71 | UC-01 | E12 a E16 | RN-40, RN-41 | `ApiExceptionHandler`, `totem.js` | CA-02 |
 
 ### 5.2 Atendimento ao enunciado
 
@@ -498,19 +510,19 @@ Formato: **Dado** (situação inicial), **Quando** (ação), **Então** (resulta
 | Problema, atores e tecnologias | Seções 1.2, 2.3 e 2.4 | Documentado |
 | Três ou mais requisitos funcionais | Seção 3.2 | Documentado |
 | Requisitos de qualidade | Seção 3.4 | Documentado |
-| Fluxo principal com critérios de aceitação | Seções 3.3 e 4 | Documentado; telas do totem pendentes |
-| Um cadastro ou registro | RF-20, RF-28 | Implementado pela API |
+| Fluxo principal com critérios de aceitação | Seções 3.3 e 4 | Documentado; telas do totem implementadas |
+| Um cadastro ou registro | RF-20, RF-28, RF-46 | Implementado |
 | Uma consulta | RF-27, RF-32, RF-38 | Implementado |
 | Uma regra validada por testes | RN-01, RN-05, RN-07, RN-10 | Implementado |
-| Cadastro de produtos | RF-46 a RF-51 | **Falta** |
-| Gestão de pedidos | RF-38 a RF-45 | Parcial |
-| Controle de estoque | RF-52 a RF-58 | **Parcial** |
-| Pagamentos | RF-28 a RF-37 | Parcial |
-| Telas de produtos, pedidos, estoque, clientes e relatórios | RF-46, RF-38, RF-58, RF-62, RF-63 | **Só a de pedidos** |
+| Cadastro de produtos | RF-46 a RF-51 | Implementado |
+| Gestão de pedidos | RF-38 a RF-45 | Implementado; RF-44 parcial |
+| Controle de estoque | RF-52 a RF-58 | Implementado |
+| Pagamentos | RF-28 a RF-37 | Implementado; RF-34 parcial |
+| Telas de produtos, pedidos, estoque, clientes e relatórios | RF-46, RF-38, RF-58, RF-62, RF-63 | Implementadas |
 | UML de casos de uso, classes e sequência, e BPM | [docs/modelagem](docs/modelagem/README.md) | Há diagramas desatualizados no pagamento |
 | Protótipo de pedidos e estoque | [prototipos](prototipos/README.md) | Só o totem |
-| Cobertura de 75% e quality gate | RNF-17, RNF-18 | Não verificados |
-| Plano de testes e usabilidade | RNF-20 | **Falta** |
+| Cobertura de 75% e quality gate | RNF-17, RNF-18 | Cobertura de 98,3% das linhas Java; quality gate aprovado nos PRs #23 e #24 |
+| Plano de testes e usabilidade | RNF-20 | **Faltam** o plano e o teste de usabilidade |
 
 ---
 
@@ -552,35 +564,37 @@ Comparação entre o item 2.3 do PDF de temas e o banco atual.
 |---|---|---|
 | **Produtos:** ID, Nome, Categoria, Preço, Estoque | `produtos` (com `categoria_id`) e `estoques.quantidade` | Estoque em tabela própria |
 | **Pedidos:** ID, ID_Cliente, ID_Produto, Quantidade, Valor_Total, Status | `pedidos` (`cliente_id`, `valor_total`, `status`) e `itens_pedido` (`produto_id`, `quantidade`) | Separado para o pedido ter vários produtos |
-| **Clientes:** ID, Nome, CPF, Telefone | `clientes` | Tabela sem código que a use |
-| **Funcionários:** ID, Nome, Cargo, Login, Senha | `funcionarios` (`senha_hash`, `perfil`) | Senha gravada como hash; tabela sem cadastro |
+| **Clientes:** ID, Nome, CPF, Telefone | `clientes` | Cadastro em `/gestao/clientes` |
+| **Funcionários:** ID, Nome, Cargo, Login, Senha | `funcionarios` (`senha_hash`, `perfil`) | Senha gravada como hash BCrypt; cadastro em `/gestao/funcionarios` |
 | **Estoque:** ID, ID_Produto, Quantidade_Entrada, Quantidade_Saída | `estoques` (saldo) e `movimentacoes_estoque` (tipo e quantidade com sinal) | Entradas e saídas saem da soma das movimentações. Confirmar com o professor se a equivalência é aceita |
 
 O banco tem ainda `categorias` e `pagamentos`.
 
-CRUD pedido no item 2.3: criar produtos e pedidos, consultar estoque e pedidos, atualizar produtos ou pedidos e excluir produtos ou cancelar pedidos. Hoje há criação, consulta, mudança de situação e cancelamento de **pedidos**. Faltam o CRUD de produtos e a consulta de estoque por tela ou API.
+CRUD pedido no item 2.3: criar produtos e pedidos, consultar estoque e pedidos, atualizar produtos ou pedidos e excluir produtos ou cancelar pedidos. Todas essas operações existem por tela ou API.
 
 ## Apêndice D: Defeitos e divergências conhecidos
 
-Identificados por leitura do código em 29/11/2026, **sem reprodução em execução**.
+Identificados por leitura do código em 29/11/2026 e revisados da mesma forma em 30/11/2026, **sem reprodução em execução**.
 
 ### Defeitos
 
-| ID | Descrição | Itens afetados | Prior. |
-|---|---|---|---|
-| DEF-01 | O preço do item vem de quem chama a API, não do cadastro | RF-21, RN-03 | Alta |
-| DEF-02 | Não se verifica se o produto existe, está ativo ou tem saldo; produto inexistente só falha no banco | RF-22, RF-23 | Alta |
-| DEF-03 | O fluxo de pedido, pagamento e cancelamento não usa o `EstoqueService` | RF-56, RF-57 | Alta |
-| DEF-04 | O botão "Confirmar Pagamento" do painel muda o pedido para `RECEBIDO` sem registrar pagamento | RF-42, RN-36 | Alta |
-| DEF-05 | O painel e a API não exigem autenticação | RF-60, RF-61 | Alta |
-| DEF-06 | Repetir a chave de idempotência viola a restrição do banco e tende a gerar erro 500 | RF-25, RNF-15 | Média |
-| DEF-07 | O número de chamada é sorteado ou informado pelo cliente da API; repetição no dia ou valor menor que 1 falha no banco | RF-26, RNF-15 | Média |
-| DEF-08 | O limite de 10 vale por linha: o mesmo produto em duas linhas o ultrapassa, e a segunda baixa de estoque seria recusada | RN-16, RN-44 | Média |
-| DEF-09 | O nome do cliente é opcional e não é validado (aceita até 100 caracteres no banco) | RF-17 | Média |
-| DEF-10 | Não há campo para "Comer aqui" ou "Levar" | RF-18 | Média |
-| DEF-11 | Item sem `produtoId` lança exceção não tratada | RNF-15 | Baixa |
-| DEF-12 | A API aceita preço zero, mas um pedido de total zero não pode ser pago (o banco exige valor maior que zero) | RN-32 | Baixa |
-| DEF-13 | O CI não falha com cobertura abaixo de 75% nem com quality gate reprovado | RNF-17, RNF-18 | Alta |
+| ID | Descrição original | Itens afetados | Prior. | Situação em 30/11/2026 |
+|---|---|---|---|---|
+| DEF-01 | O preço do item vem de quem chama a API, não do cadastro | RF-21, RN-03 | Alta | Resolvido |
+| DEF-02 | Não se verifica se o produto existe, está ativo ou tem saldo; produto inexistente só falha no banco | RF-22, RF-23 | Alta | Resolvido |
+| DEF-03 | O fluxo de pedido, pagamento e cancelamento não usa o `EstoqueService` | RF-56, RF-57 | Alta | Resolvido |
+| DEF-04 | O botão "Confirmar Pagamento" do painel muda o pedido para `RECEBIDO` sem registrar pagamento | RF-42, RN-36 | Alta | Resolvido |
+| DEF-05 | O painel e a API não exigem autenticação | RF-60, RF-61 | Alta | Resolvido |
+| DEF-06 | Repetir a chave de idempotência viola a restrição do banco e tende a gerar erro 500 | RF-25, RNF-15 | Média | Resolvido |
+| DEF-07 | O número de chamada é sorteado ou informado pelo cliente da API; repetição no dia ou valor menor que 1 falha no banco | RF-26, RNF-15 | Média | Resolvido na API: número sequencial gerado pelo sistema |
+| DEF-08 | O limite de 10 vale por linha: o mesmo produto em duas linhas o ultrapassa, e a segunda baixa de estoque seria recusada | RN-16, RN-44 | Média | Resolvido |
+| DEF-09 | O nome do cliente é opcional e não é validado (aceita até 100 caracteres no banco) | RF-17 | Média | Resolvido |
+| DEF-10 | Não há campo para "Comer aqui" ou "Levar" | RF-18 | Média | Resolvido |
+| DEF-11 | Item sem `produtoId` lança exceção não tratada | RNF-15 | Baixa | Resolvido |
+| DEF-12 | A API aceita preço zero, mas um pedido de total zero não pode ser pago (o banco exige valor maior que zero) | RN-32 | Baixa | Resolvido no cadastro, que não aceita preço zero |
+| DEF-13 | O CI não falha com cobertura abaixo de 75% nem com quality gate reprovado | RNF-17, RNF-18 | Alta | Resolvido: a cobertura bloqueia o build, e a regra da `main` exige o quality gate aprovado |
+| DEF-14 | `POST /pedidos/{id}/pagamentos` é público: quem tiver acesso à rede pode marcar como pago um pedido em aberto. O pagamento é simulado | RF-28, RNF-08 | Média | Aberto |
+| DEF-15 | Desativar um funcionário bloqueia novos logins, mas não encerra a sessão que já estava aberta | RF-59, RN-59 | Média | Aberto |
 
 ### Divergências entre documentos
 
