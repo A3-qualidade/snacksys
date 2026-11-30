@@ -133,18 +133,22 @@ Atualizado em 29/11/2026. O registro oficial está em [decisoes.md](decisoes.md)
 - Pagamento: simulado, no totem.
 - Controle de estoque: por unidade de produto.
 - Perfis de funcionários: Gerente e Atendente.
-- Cancelamento: permitido somente antes do preparo.
+- Cancelamento: permitido somente antes do preparo, por atendente ou gerente, com motivo e reembolso simulado.
+- Baixa de estoque: no pagamento aprovado.
+- Chamada do cliente: pelo nome e pelo número do dia.
+- Permissões de cada perfil: matriz em `regras-de-negocio.md`, seção 5.
 - Aviso de pedido pronto: existe uma tela de chamada.
 
 ### 7.2 Ainda pendentes
 
 - Arquitetura e organização dos módulos.
 - Equipamento e modo de operação do totem: computador, monitor touchscreen ou outra alternativa viável.
-- Identificação do cliente na chamada: nome, número ou ambos.
-- Permissões de cada perfil.
-- Motivo e reembolso no cancelamento, indisponibilidade de produtos, momento da baixa e devolução ao estoque e falhas durante o registro do pedido.
+- Indisponibilidade de produtos durante a compra.
+- Tempos do Pix e do retorno ao início do totem.
 - Estratégia de testes, integração, implantação e apresentação acadêmica.
 - Viabilidade de um pager físico com Arduino como extensão opcional futura.
+
+As decisões tomadas pelo grupo estão em [decisoes.md](decisoes.md).
 
 ## 8. Orientação para o planejamento
 

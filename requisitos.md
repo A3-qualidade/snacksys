@@ -199,7 +199,7 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 |---|---|---|---|---|---|---|
 | RF-01 | O totem deve exibir uma tela de espera com a ação "Começar pedido" e iniciar um novo pedido ao toque | Alta | Aprovado | Não | D | PR p.1; E01 |
 | RF-02 | O totem deve exibir o cardápio por categorias, com foto, nome e preço de cada produto | Alta | Aprovado | Não | D, T | PR p.2; VG 3.1 |
-| RF-03 | O totem deve permitir navegar entre as categorias. A lista oficial depende de D-07 | Alta | Aprovado | Não | D | PR p.2; VG 3.1 |
+| RF-03 | O totem deve permitir navegar entre as categorias Salgados, Sanduíches, Doces, Cafés, Sucos e Chás, além das vitrines Mais pedidos e Novidades (D-07) | Alta | Aprovado | Não | D | PR p.2; VG 3.1 |
 | RF-04 | O totem deve permitir consultar a descrição e os detalhes de um produto. Falta a tela no protótipo | Média | Aprovado | Não | D | VG 3.1 |
 | RF-05 | O totem deve marcar o produto sem estoque como "Esgotado" e impedir que ele seja adicionado | Alta | Aprovado | Não | T, D | E03; PR p.2 |
 
@@ -213,10 +213,10 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | RF-09 | O sistema deve impedir o pagamento com a sacola vazia e exibir "Sua sacola está vazia" | Alta | Aprovado | Parcial | T, D | E04; a API recusa pedido sem itens |
 | RF-10 | O sistema deve limitar cada item a 10 unidades, desabilitar o "+" e exibir "Máximo de 10 unidades" | Média | Aprovado | Parcial | T | E06; COD e BD limitam a 10 |
 | RF-11 | O sistema deve avisar quando um item da sacola esgotar e bloquear o pagamento até a remoção | Média | Aprovado | Não | T | E05 |
-| RF-12 | O totem deve sugerir produtos na área "Combina com seu pedido!". O critério de escolha depende de D-14 | Baixa | Aprovado | Não | D | PR p.4 |
-| RF-13 | O botão "Editar item" aparece no protótipo, mas nenhuma fonte define o que ele edita | Baixa | TBD (D-14) | Não | D | PR p.4 |
+| RF-12 | O totem deve sugerir produtos disponíveis na área "Combina com seu pedido!", sem produtos esgotados (D-14) | Baixa | Aprovado | Não | D | PR p.4 |
+| RF-13 | O botão "Editar item" fica fora do MVP (D-14) | Baixa | Aprovado: fora do MVP | Não | D | PR p.4 |
 | RF-14 | O totem deve permitir recomeçar o pedido, apagando a sacola após confirmação | Média | Aprovado | Não | T | E02; PR p.14 |
-| RF-15 | Após 30 s sem toque, o totem deve abrir um aviso com contagem de 15 s e apagar o pedido ao fim dela | Média | Aprovado | Não | T, D | E01; PR p.13 |
+| RF-15 | Após 30 s sem toque, o totem deve abrir um aviso com contagem de 15 s e cancelar o pedido ao fim dela (D-19) | Média | Aprovado | Não | T, D | E01; PR p.13 |
 | RF-16 | O botão "Ajuda" deve abrir um aviso que permite chamar um atendente | Baixa | Aprovado | Não | D | E17 |
 
 #### 3.2.3 Identificação e pedido
@@ -232,7 +232,7 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | RF-23 | O sistema deve recusar pedido com produto inativo | Alta | Proposto: o cadastro tem o campo `ativo`, mas nenhuma fonte diz que ele bloqueia o pedido | Não | T | BD |
 | RF-24 | O sistema deve exigir uma chave de idempotência e não gravar dois pedidos com a mesma chave | Alta | Aprovado | Sim | T | COD (RN09); BD |
 | RF-25 | Ao receber de novo uma chave já usada, o sistema deve devolver o pedido existente, sem erro | Média | Proposto: hoje a repetição tende a gerar erro (DEF-06) | Não | T | VG 6 |
-| RF-26 | O sistema deve identificar o pedido para a chamada do cliente (por nome, número ou ambos) | Alta | TBD (D-02) | Parcial | T, D | COD gera número; PR p.10 chama pelo nome |
+| RF-26 | O sistema deve identificar o pedido para a chamada do cliente pelo nome e pelo número sequencial do dia (D-02) | Alta | Aprovado (D-02) | Parcial | T, D | COD gera número; PR p.10 chama pelo nome |
 | RF-27 | O sistema deve permitir listar os pedidos e consultar um pedido pelo identificador | Alta | Aprovado | Sim | T | COD (`feat/integracao-pedido-http`) |
 
 #### 3.2.4 Pagamento
@@ -244,7 +244,7 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | RF-30 | Com o pagamento aprovado, o sistema deve mudar o pedido para `RECEBIDO` | Alta | Aprovado | Sim | T | COD |
 | RF-31 | Com o pagamento recusado, o sistema deve manter o pedido e oferecer "Tentar de novo" e "Escolher outra forma" | Alta | Aprovado | Parcial | T | E09; PR p.15; o back-end já mantém o pedido |
 | RF-32 | O sistema deve permitir consultar as tentativas de pagamento de um pedido, da mais recente para a mais antiga | Média | Aprovado | Sim | T | COD |
-| RF-33 | O sistema deve oferecer pagamento em dinheiro | Média | TBD (D-03) | Não | T | PR p.8 e BD preveem; o código Java não |
+| RF-33 | O pagamento em dinheiro fica fora do MVP (D-03). O protótipo ainda mostra a opção e precisa ser ajustado | Média | Aprovado: fora do MVP | Não | T | PR p.8; BD |
 | RF-34 | Quando o tempo do Pix acabar, o totem deve permitir gerar novo código ou escolher outra forma. O tempo depende de D-13 | Baixa | Aprovado | Não | T | E10 |
 | RF-35 | O totem deve permitir cancelar durante o pagamento, com confirmação, mantendo o pedido salvo | Média | Aprovado | Não | T | E11 |
 | RF-36 | Durante o processamento, o totem deve exibir "Simulando o pagamento" e oferecer o controle "Simular falha (demo)" | Média | Aprovado | Não | D | PR p.9; E09 |
@@ -261,7 +261,7 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | RF-42 | Um pedido somente deve passar a `RECEBIDO` quando houver pagamento aprovado | Alta | Aprovado | Parcial | T | VG 3.6. Ver DEF-04 |
 | RF-43 | O sistema deve permitir consultar o histórico de pedidos conforme as permissões do usuário | Média | Aprovado | Parcial | T | VG 3.5; hoje `GET /pedidos` lista tudo, sem permissão nem filtro |
 | RF-44 | O sistema deve registrar quem mudou a situação do pedido e quando | Média | Proposto: rastreabilidade; hoje só há a data da última mudança | Não | T | VG 6 |
-| RF-45 | O cancelamento deve exigir motivo e tratar o pagamento já aprovado | Média | TBD (D-05) | Não | T | VG 7 |
+| RF-45 | O cancelamento deve exigir motivo, ser feito por atendente ou gerente e, se houver pagamento aprovado, registrar reembolso simulado (D-05) | Média | Aprovado (D-05) | Não | T | VG 7 |
 
 #### 3.2.6 Produtos e categorias
 
@@ -271,7 +271,7 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | RF-47 | O sistema deve permitir consultar produtos | Alta | Aprovado | Não | T | TEMA; VG 3.3 |
 | RF-48 | O sistema deve permitir editar produtos e definir a disponibilidade no totem | Alta | Aprovado | Não | T | TEMA; VG 3.3 |
 | RF-49 | O sistema deve permitir desativar um produto | Alta | Aprovado | Não | T | VG 3.3 |
-| RF-50 | O sistema deve permitir excluir um produto | Alta | TBD (D-12): o enunciado pede exclusão e o histórico de pedidos a impede | Não | T | TEMA |
+| RF-50 | O sistema deve permitir excluir um produto sem histórico de pedidos. Produto com histórico só pode ser desativado (D-12) | Alta | Aprovado (D-12, RN-15) | Não | T | TEMA |
 | RF-51 | O sistema deve permitir organizar os produtos em categorias | Média | Aprovado | Não | T | VG 3.3; BD |
 
 #### 3.2.7 Estoque
@@ -282,8 +282,8 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | RF-53 | O sistema deve registrar ajustes de estoque, com funcionário e motivo | Alta | Aprovado | Parcial | T | COD |
 | RF-54 | O sistema deve permitir consultar o saldo e o histórico de movimentações de um produto | Alta | Aprovado | Parcial | T | COD; VG 3.4 |
 | RF-55 | O sistema deve identificar produtos com estoque baixo | Média | Aprovado | Parcial | T | COD; VG 3.4 |
-| RF-56 | O sistema deve baixar o estoque dos itens vendidos. O momento depende de D-06 | Alta | TBD (D-06) | Parcial | T | COD (serviço pronto, sem uso); TEMA |
-| RF-57 | O sistema deve devolver ao estoque os itens de um pedido cancelado, conforme a política de D-05 e D-06 | Média | TBD (D-05) | Parcial | T | COD (serviço pronto, sem uso) |
+| RF-56 | O sistema deve baixar o estoque dos itens vendidos quando o pagamento for aprovado (D-06) | Alta | Aprovado (D-06) | Parcial | T | COD (serviço pronto, sem uso); TEMA |
+| RF-57 | O sistema deve devolver ao estoque os itens de um pedido cancelado depois da baixa (D-05, D-06) | Média | Aprovado (D-05, D-06) | Parcial | T | COD (serviço pronto, sem uso) |
 | RF-58 | O sistema deve oferecer uma tela de controle de estoque para as funções RF-52 a RF-55 | Alta | Aprovado | Não | D | TEMA |
 
 #### 3.2.8 Funcionários, acesso e clientes
@@ -292,7 +292,7 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 |---|---|---|---|---|---|---|
 | RF-59 | O sistema deve permitir cadastrar, consultar, editar e desativar funcionários, com cargo e perfil | Média | Aprovado | Não | T | VG 3.2; TEMA; BD |
 | RF-60 | O sistema deve autenticar funcionários por login e senha | Alta | Aprovado | Não | T | VG 3.2; TEMA. Ver DEF-05 |
-| RF-61 | O sistema deve restringir as áreas internas conforme o perfil. A matriz depende de D-08 | Alta | Aprovado | Não | T | VG 3.2 |
+| RF-61 | O sistema deve restringir as áreas internas conforme o perfil, segundo a matriz da seção 5 de `regras-de-negocio.md` (D-08) | Alta | Aprovado | Não | T | VG 3.2 |
 | RF-62 | O sistema deve oferecer gestão de clientes (nome, CPF e telefone), sem exigir cadastro no totem | Média | Aprovado; confirmar a obrigatoriedade da tela (D-09) | Não | T | TEMA; BD |
 
 #### 3.2.9 Relatórios
@@ -312,7 +312,7 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | RF-68 | Sem conexão, o totem deve exibir uma faixa de aviso até a conexão voltar | Baixa | Aprovado | Não | T, D | E14 |
 | RF-69 | Quando indisponível, o totem deve orientar o cliente a pedir no caixa | Baixa | Aprovado | Não | D | E15 |
 | RF-70 | Em erro inesperado, o totem deve exibir o código do erro e permitir voltar ao início | Média | Aprovado | Não | T | E16 |
-| RF-71 | Com pagamento aprovado e pedido não gravado, o totem deve exibir um código para o atendente | Baixa | TBD (D-04): no código atual o pedido é gravado antes do pagamento | Não | T | E13 |
+| RF-71 | O cenário de pagamento aprovado com pedido não gravado fica fora do MVP (D-04) | Baixa | Aprovado: fora do MVP | Não | T | E13 |
 
 ### 3.3 Casos de uso
 
@@ -323,7 +323,7 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | UC-03 | Manter produtos e categorias | Gerente | RF-46 a RF-51 |
 | UC-04 | Controlar estoque | Gerente | RF-52 a RF-58 |
 | UC-05 | Controlar acesso e funcionários | Gerente | RF-59 a RF-61 |
-| UC-06 | Gerenciar clientes | A definir (D-08) | RF-62 |
+| UC-06 | Gerenciar clientes | Atendente ou Gerente (D-08) | RF-62 |
 | UC-07 | Consultar relatórios | Gerente | RF-63 a RF-65 |
 
 #### Fluxo principal (UC-01 seguido de UC-02)
@@ -339,7 +339,7 @@ O BPMN mostra uma raia "Cozinha & Operação", mas não há perfil de cozinha no
 | 5 | O cliente escolhe "Comer aqui" ou "Levar" | RF-18 | Não |
 | 6 | O cliente confere o resumo | RF-19 | Não |
 | 7 | O cliente escolhe a forma de pagamento e confirma | RF-29 | Não |
-| 8 | O sistema grava o pedido como `AGUARDANDO_PAGAMENTO` (momento exato em D-19) | RF-20 | Sim, pela API |
+| 8 | O sistema grava o pedido como `AGUARDANDO_PAGAMENTO` ao confirmar o pagamento (D-19) | RF-20 | Sim, pela API |
 | 9 | O sistema processa o pagamento simulado, que é aprovado | RF-28, RF-36 | Sim, pela API |
 | 10 | O pedido passa a `RECEBIDO` e o totem confirma | RF-30, RF-37 | Parcial |
 | 11 | O atendente muda o pedido para `EM_PREPARO` e depois `PRONTO` | RF-39 | Sim |
@@ -370,8 +370,8 @@ O TEMA pede **usabilidade, segurança e desempenho**. Os demais atributos vêm d
 
 | ID | Requisito | Prior. | Situação | Impl. | Verif. |
 |---|---|---|---|---|---|
-| RNF-01 | O totem deve responder a um toque em até 2 s em operação normal | Média | Proposto: nenhuma fonte define o número (D-15) | Não | T |
-| RNF-02 | O sistema deve registrar um pedido em até 3 s em operação normal | Média | Proposto: nenhuma fonte define o número (D-15) | Não verificado | T |
+| RNF-01 | O totem deve responder a um toque em até 2 s em operação normal | Média | Aprovado (D-15) | Não | T |
+| RNF-02 | O sistema deve registrar um pedido em até 3 s em operação normal | Média | Aprovado (D-15) | Não verificado | T |
 
 #### Usabilidade
 
@@ -420,7 +420,7 @@ O TEMA pede **usabilidade, segurança e desempenho**. Os demais atributos vêm d
 | RNF-23 | O banco de desenvolvimento deve ser reproduzível com Docker Compose | Alta | Aprovado | Sim | D | README |
 | RNF-24 | Mudanças no banco devem ser novas migrations; migrations já executadas não são alteradas | Alta | Aprovado | Sim | I | README |
 | RNF-25 | O repositório deve estar no GitHub, com branch `main`, licença, README e `src` | Alta | Aprovado | Sim | I | A3 |
-| RNF-26 | Os commits devem seguir uma convenção, ser atômicos e feitos pela conta do próprio autor | Alta | Aprovado (convenção em D-16) | Parcial: nem todo commit segue um padrão | I | A3 |
+| RNF-26 | Os commits devem seguir uma convenção, ser atômicos e feitos pela conta do próprio autor | Alta | Aprovado (Conventional Commits, D-16) | Parcial: nem todo commit segue um padrão | I | A3 |
 
 ---
 
@@ -463,7 +463,7 @@ Formato: **Dado** (situação inicial), **Quando** (ação), **Então** (resulta
 | CA-14 | RF-09 | **Dado** uma sacola com um item, **quando** ele for removido, **então** aparece o estado vazio e não é possível pagar | Aprovado (E04) |
 | CA-15 | RF-11 | **Dado** um item que esgotou, **quando** a sacola abrir, **então** o item mostra o aviso e o pagamento fica bloqueado | Aprovado (E05) |
 | CA-16 | RF-14 | **Dado** itens na sacola, **quando** o cliente confirmar "Recomeçar", **então** a sacola esvazia; se cancelar, nada muda | Aprovado (E02) |
-| CA-17 | RF-15 | **Dado** itens na sacola, **quando** passarem 30 s sem toque, **então** o aviso aparece; após mais 15 s, o pedido é apagado | Aprovado (E01) |
+| CA-17 | RF-15 | **Dado** itens na sacola, **quando** passarem 30 s sem toque, **então** o aviso aparece; após mais 15 s, o pedido é cancelado (D-19) | Aprovado (E01) |
 | CA-18 | RF-17 | **Dado** um nome vazio, com 1 letra ou com mais de 20, **quando** continuar, **então** a mensagem correspondente aparece e o fluxo não avança | Aprovado (E07, E08) |
 | CA-19 | RF-21 | **Dado** um produto de R$ 12,90, **quando** a requisição informar outro preço, **então** o pedido usa R$ 12,90 | Proposto: o preço informado pode ser ignorado ou recusado |
 | CA-20 | RF-22 | **Dado** um produto com 2 unidades, **quando** se pedirem 3, **então** o pedido é recusado | Aprovado (BPMN) |
@@ -537,24 +537,12 @@ As opções e sugestões estão em [regras-de-negocio.md](regras-de-negocio.md#8
 | ID | Assunto | Itens afetados |
 |---|---|---|
 | D-01 | Texto das regras RN-02, RN-04, RN-06 e RN-08 | Catálogo de regras e diagramas |
-| D-02 | Identificação e chamada do cliente | RF-26 |
-| D-03 | Pagamento em dinheiro | RF-33 |
-| D-04 | Pagamento aprovado e pedido não gravado (E13) | RF-71 |
-| D-05 | Motivo, responsável, reembolso e estorno no cancelamento | RF-45, RF-57 |
-| D-06 | Momento da baixa de estoque | RF-56 |
-| D-07 | Categorias oficiais e vitrines | RF-03 |
-| D-08 | Permissões por perfil e perfil de cozinha | RF-61, RF-62 |
 | D-09 | Obrigatoriedade da gestão de clientes (perguntar ao professor) | RF-62 |
-| D-10 | Acentos, espaços e contagem do nome | RF-17 |
-| D-11 | Momento em que o protótipo mostra "Comer aqui" | RF-18 |
-| D-12 | Excluir ou apenas desativar produtos | RF-50 |
-| D-13 | Tempo do Pix e do retorno após a confirmação | RF-34, RF-37 |
-| D-14 | "Editar item" e critério das sugestões | RF-12, RF-13 |
-| D-15 | Metas de desempenho | RNF-01, RNF-02 |
-| D-16 | Convenção de commits | RNF-26 |
+| D-13 | Tempos do Pix e do retorno após a confirmação | RF-34, RF-37 |
 | D-17 | "Do zero" ou "sistema legado" no enunciado (perguntar ao professor) | Relatório escrito |
 | D-18 | Prioridades dos requisitos e relatórios | Seção 3 |
-| D-19 | Momento em que o totem grava o pedido | Fluxo principal |
+
+As demais pendências foram decididas e estão em [decisoes.md](decisoes.md).
 
 ## Apêndice C: Atributos mínimos de dados
 
@@ -599,7 +587,7 @@ Identificados por leitura do código em 29/11/2026, **sem reprodução em execu�
 | ID | Descrição | Encaminhamento |
 |---|---|---|
 | DIV-01 | BPMN, casos de uso e sequência mostram pagamento no balcão; protótipo, catálogo, README e migration V1.2 mostram no totem | Vale o totem; diagramas marcados como desatualizados |
-| DIV-02 | O protótipo exibe "Comer aqui" no cardápio, antes da tela em que o cliente escolhe | D-11 |
-| DIV-03 | Categorias e preços diferem entre protótipo, dados de desenvolvimento e visão geral | D-07 |
-| DIV-04 | O enunciado pede exclusão de produtos; a visão geral fala em desativação | D-12 |
+| DIV-02 | O protótipo exibe "Comer aqui" no cardápio, antes da tela em que o cliente escolhe | Resolvido em D-11: ajustar o protótipo |
+| DIV-03 | Categorias e preços diferem entre protótipo, dados de desenvolvimento e visão geral | Resolvido em D-07: usar a lista do protótipo; ajustar os dados de desenvolvimento |
+| DIV-04 | O enunciado pede exclusão de produtos; a visão geral fala em desativação | Resolvido em D-12: excluir sem histórico, desativar com histórico |
 | DIV-05 | O enunciado pede sistema "do zero", mas o roteiro do relatório cita "sistema legado" | D-17 |

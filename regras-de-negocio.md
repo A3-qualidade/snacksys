@@ -125,12 +125,12 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 | RN-16 | O limite de 10 unidades deve valer por produto no pedido, somando linhas repetidas | RO | RF-10 | Proposta: hoje o limite é por linha (DEF-08) | Proposta | Não |
 | RN-17 | Com a sacola vazia, o pagamento não pode ser iniciado | RO | RF-09 | E04. Prevenir é melhor que avisar | Aprovada | Parcial: a API recusa pedido vazio; falta a tela |
 | RN-18 | Se um item da sacola esgotar, o pagamento fica bloqueado até ele ser removido | RO | RF-11, RF-22 | E05. O saldo pode mudar durante a compra | Aprovada | Não |
-| RN-19 | Após 30 s sem toque, abre-se um aviso com contagem de 15 s; ao zerar, o pedido é apagado. Não vale em "Processando" nem em "Pedido confirmado" | ER | RF-15 | E01. Libera o totem e protege o pedido de quem saiu | Aprovada | Não |
+| RN-19 | Após 30 s sem toque, abre-se um aviso com contagem de 15 s; ao zerar, o pedido é cancelado (`CANCELADO`), sem apagar o registro. Não vale em "Processando" nem em "Pedido confirmado" | ER | RF-15 | E01 e D-19. Libera o totem e preserva o histórico | Aprovada | Não |
 | RN-20 | "Recomeçar pedido" só apaga a sacola após confirmação | ER | RF-14 | E02. Ação destrutiva exige confirmação | Aprovada | Não |
 | RN-21 | Depois de "Pedido confirmado", o totem volta sozinho ao início | ER | RF-37 | PR p.10. Tempo em D-13 | Aprovada (tempo TBD) | Não |
 | RN-22 | Um novo pedido deve começar sem itens, nome ou escolhas do cliente anterior | ER | RF-01 | Proposta: privacidade em terminal de uso público | Proposta | Não |
 
-**Observação sobre pedido já gravado:** se o cliente abandonar o totem depois que o pedido foi gravado, E01 e E02 não dizem se ele deve ser cancelado. Isso entra em D-19.
+**Observação sobre pedido já gravado:** o pedido é gravado ao confirmar o pagamento (D-19). Se o cliente abandonar o totem depois disso, o pedido vai para `CANCELADO` (RN-07 permite o cancelamento nessa situação).
 
 ### 3.4 Pedido
 
@@ -140,8 +140,8 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 | RN-24 | O total do pedido é a soma dos subtotais, calculada pelo sistema | CA | RF-08, RF-20 | COD e BD. O total não é aceito de fora | Aprovada | Sim |
 | RN-25 | Os itens de um pedido registrado não podem ser alterados | RE | RF-20 | COD (não há operação de alteração e a lista é imutável). Integridade financeira | Aprovada | Sim |
 | RN-26 | O reenvio da mesma chave deve devolver o pedido já criado | ER | RF-25 | Proposta: completa a RN-09 sem mostrar erro ao cliente | Proposta | Não |
-| RN-27 | O número de chamada deve ser maior que zero e único no dia | RE | RF-26 | BD. Evita chamar dois pedidos pelo mesmo número | Aprovada (forma de gerar em D-02) | Sim (banco) |
-| RN-28 | O nome do cliente é obrigatório e deve ter de 2 a 20 letras | RE | RF-17 | E07 e E08. É a forma de chamar o cliente. Acentos e espaços em D-10 | Aprovada | Não |
+| RN-27 | O número de chamada deve ser sequencial no dia, maior que zero e único. Aparece junto ao nome do cliente | RE | RF-26 | BD. Evita chamar dois pedidos pelo mesmo número. Decidido em D-02 | Aprovada | Sim (banco) |
+| RN-28 | O nome do cliente é obrigatório e deve ter de 2 a 20 letras | RE | RF-17 | E07 e E08. É a forma de chamar o cliente. Acentos e espaços são aceitos, e só as letras contam (D-10) | Aprovada | Não |
 | RN-29 | Todo pedido do totem deve registrar "Comer aqui" ou "Levar" | RE | RF-18 | PR p.6. Define a embalagem | Aprovada | Não |
 
 ### 3.5 Pagamento
@@ -149,7 +149,7 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 | ID | Regra | Tipo | RF | Origem e justificativa | Situação | Impl. |
 |---|---|---|---|---|---|---|
 | RN-30 | O pagamento é simulado: nada é cobrado e nenhum dado de cartão é coletado ou armazenado | RE | RF-28, RF-29 | VG 3.6; catálogo. Projeto acadêmico | Aprovada | Sim |
-| RN-31 | As formas aceitas são `PIX`, `CARTAO_CREDITO` e `CARTAO_DEBITO` | RE | RF-28, RF-33 | COD. O dinheiro está no protótipo e no banco, mas depende de D-03 | Aprovada | Sim |
+| RN-31 | As formas aceitas são `PIX`, `CARTAO_CREDITO` e `CARTAO_DEBITO` | RE | RF-28, RF-33 | COD. Dinheiro fica fora do MVP (D-03) | Aprovada | Sim |
 | RN-32 | O valor do pagamento é o total do pedido e deve ser maior que zero | CA | RF-28 | COD e BD. Não há pagamento parcial | Aprovada | Sim |
 | RN-33 | Um pagamento aprovado muda o pedido para `RECEBIDO` na mesma transação | ER | RF-30 | COD. Os dois registros não podem se contradizer | Aprovada | Sim |
 | RN-34 | Um pagamento recusado mantém o pedido aguardando e permite nova tentativa | ER | RF-31 | E09 e COD. O cliente não perde o pedido | Aprovada | Sim (back-end) |
@@ -159,7 +159,7 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 | RN-38 | Cancelar durante o pagamento mantém o pedido salvo | ER | RF-35 | E11 | Aprovada | Não |
 | RN-39 | Quando o tempo do Pix acabar, o cliente pode gerar novo código ou trocar a forma | ER | RF-34 | E10. Tempo em D-13 | Aprovada (tempo TBD) | Não |
 | RN-40 | Se o registro do pedido falhar, nenhum valor é cobrado | ER | RF-67 | E12 | Aprovada | Não |
-| RN-41 | Pagamento aprovado sem pedido gravado deve gerar um código para o atendimento manual | ER | RF-71 | E13. Como o código grava o pedido antes de pagar, o cenário precisa ser revisto | TBD (D-04) | Não |
+| RN-41 | Pagamento aprovado sem pedido gravado deve gerar um código para o atendimento manual | ER | RF-71 | E13. Fica fora do MVP (D-04) | Fora do MVP (D-04) | Não |
 
 ### 3.6 Estoque
 
@@ -174,7 +174,7 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 | RN-48 | Há estoque baixo quando o produto é ativo, tem controle e o saldo é menor ou igual ao mínimo | IN | RF-55, RF-65 | COD | Aprovada | Parcial: sem tela ou API |
 | RN-49 | Todo produto com controle de estoque deve ter um registro de estoque | RE | RF-46 | Proposta: sem o registro, entrada e baixa falham | Proposta | Não |
 | RN-50 | Movimentações não devem ser alteradas nem apagadas | RE | RF-54 | Proposta: a VG 3.4 pede histórico, mas nada impede a alteração no banco | Proposta | Parcial: o código não oferece alteração |
-| RN-51 | Momento da baixa e do estorno no ciclo do pedido | ER | RF-56, RF-57 | O diagrama de sequência sugere reservar na criação; nada foi decidido | TBD (D-06) | Não |
+| RN-51 | A baixa do estoque ocorre quando o pagamento é aprovado. O cancelamento de um pedido já baixado devolve o estoque | ER | RF-56, RF-57 | Decidido em D-06. O diagrama de sequência, que sugeria reservar na criação, fica descartado | Aprovada | Não |
 
 ### 3.7 Operação
 
@@ -183,7 +183,7 @@ A implementação foi verificada por leitura do código, sem executar os testes.
 | RN-52 | A fila mostra os pedidos do dia em `AGUARDANDO_PAGAMENTO`, `RECEBIDO`, `EM_PREPARO` e `PRONTO`, do mais antigo para o mais novo | RO | RF-38 | COD. Atende por ordem de chegada | Aprovada | Sim |
 | RN-53 | A chamada mostra apenas os pedidos do dia em `PRONTO`, com o atualizado mais recentemente primeiro | RO | RF-41 | COD | Aprovada | Sim |
 | RN-54 | Toda mudança de situação deve registrar o responsável e o horário | RE | RF-44 | Proposta: rastreabilidade | Proposta | Não |
-| RN-55 | Cancelamento: motivo, quem pode cancelar e tratamento do pagamento aprovado | RO | RF-45 | VG 7 deixa em aberto | TBD (D-05) | Não |
+| RN-55 | O cancelamento exige motivo e pode ser feito por atendente ou gerente. Se houver pagamento aprovado, registra-se um reembolso simulado | RO | RF-45 | Decidido em D-05 | Aprovada | Não |
 
 ### 3.8 Acesso, clientes e relatórios
 
@@ -215,13 +215,13 @@ stateDiagram-v2
     CANCELADO --> [*]
 ```
 
-| De | Para | Condição | Quem (Proposto) |
+| De | Para | Condição | Quem |
 |---|---|---|---|
 | (novo) | `AGUARDANDO_PAGAMENTO` | RN-01, RN-09 | Cliente |
 | `AGUARDANDO_PAGAMENTO` | `RECEBIDO` | Pagamento aprovado (RN-36) | Sistema |
 | `AGUARDANDO_PAGAMENTO` | `CANCELADO` | RN-07 | Atendente ou Gerente |
 | `RECEBIDO` | `EM_PREPARO` | — | Atendente ou Gerente |
-| `RECEBIDO` | `CANCELADO` | RN-07; reembolso em D-05 | A definir (D-05) |
+| `RECEBIDO` | `CANCELADO` | RN-07 e RN-55; reembolso simulado | Atendente ou gerente |
 | `EM_PREPARO` | `PRONTO` | — | Atendente ou Gerente |
 | `PRONTO` | `ENTREGUE` | — | Atendente ou Gerente |
 
@@ -250,7 +250,7 @@ Não há situação de pagamento cancelado ou reembolsado (D-05).
 
 ## 5. Permissões por perfil
 
-Os perfis estão aprovados (RN-56). **A matriz abaixo é uma proposta** (D-08). Hoje o sistema não controla nenhuma permissão.
+Os perfis e a matriz abaixo foram decididos (RN-56 e D-08). Hoje o sistema ainda não controla nenhuma permissão.
 
 | Ação | Cliente (totem) | Atendente | Gerente |
 |---|---|---|---|
@@ -334,7 +334,7 @@ Os casos de RN-14 e RN-16 testam propostas e só valem depois de aprovadas.
 
 ## 8. Decisões pendentes
 
-A coluna **Sugestão** não é decisão. Ao decidir, registrar em [decisoes.md](decisoes.md) e atualizar este catálogo e os requisitos.
+As decisões tomadas em 29/11/2026 estão em [decisoes.md](decisoes.md). A tabela abaixo mantém o histórico das perguntas. Os itens já decididos aparecem com a resposta. Os que continuam abertos estão marcados como pendentes no próprio `decisoes.md`.
 
 | ID | Pergunta | Opções | Sugestão e motivo | Afeta |
 |---|---|---|---|---|

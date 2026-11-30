@@ -35,7 +35,7 @@ Princípio: **prevenir é melhor que avisar**. Sempre que possível, o botão fi
 | E10 | Tempo do Pix esgotado | Tela cheia | Implementar no código |
 | E11 | Cancelar durante o pagamento | Pop-up | Implementar no código |
 | E12 | Falha ao registrar o pedido | Tela cheia | Implementar no código |
-| E13 | Pagamento aprovado, pedido não gravado | Tela cheia | A confirmar |
+| E13 | Pagamento aprovado, pedido não gravado | Tela cheia | Fora do MVP (D-04) |
 | E14 | Sem conexão | Faixa no topo | Implementar no código |
 | E15 | Totem indisponível | Tela cheia | Implementar no código |
 | E16 | Erro inesperado | Tela cheia | Implementar no código |
@@ -48,13 +48,13 @@ Princípio: **prevenir é melhor que avisar**. Sempre que possível, o botão fi
 - **Onde:** todas as telas do pedido, menos "Processando" e "Pedido confirmado".
 - **Gatilho:** 30 segundos sem nenhum toque na tela.
 - **Comportamento:** abre um pop-up com contagem regressiva de 15 segundos.
-- **Mensagem:** "Você ainda está aí? Seu pedido será apagado em 15 s."
+- **Mensagem:** "Você ainda está aí? Seu pedido será cancelado em 15 s."
 - **Ações:**
   - [Continuar pedido] fecha o pop-up e reinicia a contagem de inatividade.
   - [Recomeçar] apaga o pedido e volta à tela de espera.
-  - Se a contagem chegar a zero, o pedido é apagado e o totem volta à tela de espera.
+  - Se a contagem chegar a zero, o pedido é cancelado (vai para `CANCELADO`, sem apagar o registro) e o totem volta à tela de espera (decisão D-19).
 - **Demonstração:** botão discreto "Simular inatividade (demo)" abre o pop-up na hora.
-- **Critério de aceitação:** Dado que o cliente tem itens na sacola, quando ficar 30 s sem tocar, então o pop-up aparece; se ficar mais 15 s sem tocar, então o pedido é apagado e a tela de espera é exibida.
+- **Critério de aceitação:** Dado que o cliente tem itens na sacola, quando ficar 30 s sem tocar, então o pop-up aparece; se ficar mais 15 s sem tocar, então o pedido é cancelado e a tela de espera é exibida.
 
 ### E02 — Recomeçar pedido
 
@@ -135,7 +135,7 @@ Princípio: **prevenir é melhor que avisar**. Sempre que possível, o botão fi
 
 - **Mensagem:** "Seu pagamento foi aprovado, mas houve um problema. Mostre este código ao atendente: #A1B2."
 - **Observação de qualidade:** é o caso mais crítico de integridade de dados. O código precisa permitir que a equipe localize o pagamento e registre o pedido manualmente.
-- **A confirmar:** no código atual o pedido é gravado antes do pagamento, por isso este cenário precisa ser revisto (decisão D-04 em [decisoes.md](../decisoes.md)).
+- **Fora do MVP (D-04):** o pedido é gravado ao confirmar o pagamento, e o caso de pagamento aprovado sem pedido gravado não está no escopo inicial. Ver [decisoes.md](../decisoes.md).
 
 ### E14 — Sem conexão
 
