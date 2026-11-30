@@ -115,13 +115,7 @@ class ProdutoServiceTest {
     }
 
     private static ProdutoForm form(boolean controlaEstoque) {
-        ProdutoForm form = new ProdutoForm();
-        form.setNome(" Brownie ");
-        form.setCategoriaId(1L);
-        form.setDescricao(" ");
-        form.setPreco(new BigDecimal("10.90"));
-        form.setControlaEstoque(controlaEstoque);
-        return form;
+        return new ProdutoForm(" Brownie ", 1L, " ", new BigDecimal("10.90"), true, controlaEstoque, 0, null);
     }
 
     private static void assertRegra(String regra, org.junit.jupiter.api.function.Executable acao) {

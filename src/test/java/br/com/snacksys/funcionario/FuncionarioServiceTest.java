@@ -111,13 +111,7 @@ class FuncionarioServiceTest {
     }
 
     private static FuncionarioForm form(String senha) {
-        FuncionarioForm form = new FuncionarioForm();
-        form.setNome(" Ana ");
-        form.setCargo("Caixa");
-        form.setLogin("ana");
-        form.setSenha(senha);
-        form.setPerfil(Perfil.ATENDENTE);
-        return form;
+        return new FuncionarioForm(" Ana ", "Caixa", "ana", senha, Perfil.ATENDENTE);
     }
 
     private static void assertRegra(String regra, org.junit.jupiter.api.function.Executable acao) {

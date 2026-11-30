@@ -230,6 +230,25 @@ class SistemaIT {
                 .andExpect(content().string(containsString("O preço deve ser maior que zero")));
         acao(gerente, produto("/gestao/produtos/" + produtoId, "", "1")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Informe o nome")));
+        acao(gerente, produto("/gestao/produtos", "Mantido " + sufixo, "abc")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Mantido " + sufixo)))
+                .andExpect(content().string(containsString("erro-campo")));
+    }
+
+    @Test
+    @DisplayName("Formulário de produto: caixa desmarcada e estoque mínimo vazio")
+    void produtoComCaixaDesmarcadaOuMinimoVazio() throws Exception {
+        String nome = "Caixa " + sufixo;
+        acao(gerente, post("/gestao/produtos").param("nome", nome).param("categoriaId", categoriaId.toString())
+                .param("preco", "5").param("estoqueMinimo", "0").param("_ativo", "on")
+                .param("controlaEstoque", "true").param("_controlaEstoque", "on"))
+                .andExpect(flash().attributeExists("sucesso"));
+        assertEquals(false, jdbc.queryForObject("SELECT ativo FROM produtos WHERE nome = ?", Boolean.class, nome));
+        assertEquals(true, jdbc.queryForObject("SELECT controla_estoque FROM produtos WHERE nome = ?", Boolean.class, nome));
+
+        acao(gerente, post("/gestao/produtos").param("nome", "Y").param("categoriaId", categoriaId.toString())
+                .param("preco", "5").param("estoqueMinimo", "").param("_ativo", "on").param("_controlaEstoque", "on"))
+                .andExpect(content().string(containsString("Informe o estoque mínimo")));
     }
 
     @Test

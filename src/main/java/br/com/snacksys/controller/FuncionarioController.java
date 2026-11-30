@@ -37,13 +37,13 @@ public class FuncionarioController {
 
     @GetMapping("/novo")
     public String novo(Model model) {
-        return formulario(model, new FuncionarioForm(), null);
+        return formulario(model.addAttribute("form", FuncionarioForm.vazio()), null);
     }
 
     @GetMapping("/{id}")
     public String editar(@PathVariable Long id, Model model, RedirectAttributes atributos) {
         try {
-            return formulario(model, FuncionarioForm.de(funcionarioService.buscar(id)), id);
+            return formulario(model.addAttribute("form", FuncionarioForm.de(funcionarioService.buscar(id))), id);
         } catch (RegraNegocioException e) {
             atributos.addFlashAttribute(Mensagens.ERRO, e.getMessage());
             return REDIRECT;
@@ -54,12 +54,12 @@ public class FuncionarioController {
     public String criar(@Valid @ModelAttribute("form") FuncionarioForm form, BindingResult resultado,
                         Model model, RedirectAttributes atributos) {
         if (resultado.hasErrors()) {
-            return formulario(model, form, null);
+            return formulario(model, null);
         }
         try {
             funcionarioService.criar(form);
         } catch (RegraNegocioException e) {
-            return formularioComErro(model, form, null, e);
+            return formularioComErro(model, null, e);
         }
         atributos.addFlashAttribute(Mensagens.SUCESSO, "Funcionário cadastrado.");
         return REDIRECT;
@@ -70,12 +70,12 @@ public class FuncionarioController {
                             BindingResult resultado, Model model, RedirectAttributes atributos,
                             @AuthenticationPrincipal FuncionarioAutenticado logado) {
         if (resultado.hasErrors()) {
-            return formulario(model, form, id);
+            return formulario(model, id);
         }
         try {
             funcionarioService.atualizar(id, form, logado.getId());
         } catch (RegraNegocioException e) {
-            return formularioComErro(model, form, id, e);
+            return formularioComErro(model, id, e);
         }
         atributos.addFlashAttribute(Mensagens.SUCESSO, "Funcionário atualizado.");
         return REDIRECT;
@@ -89,13 +89,13 @@ public class FuncionarioController {
         return REDIRECT;
     }
 
-    private String formularioComErro(Model model, FuncionarioForm form, Long id, RegraNegocioException erro) {
+    private String formularioComErro(Model model, Long id, RegraNegocioException erro) {
         model.addAttribute(Mensagens.ERRO, erro.getMessage());
-        return formulario(model, form, id);
+        return formulario(model, id);
     }
 
-    private String formulario(Model model, FuncionarioForm form, Long id) {
-        model.addAttribute("form", form);
+    // Com erro, o "form" já está no modelo junto com as mensagens; recolocá-lo as descartaria
+    private String formulario(Model model, Long id) {
         model.addAttribute("funcionarioId", id);
         model.addAttribute("perfis", Perfil.values());
         return "gestao/funcionario-form";

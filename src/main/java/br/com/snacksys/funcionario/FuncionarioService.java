@@ -36,7 +36,7 @@ public class FuncionarioService {
 
     @Transactional
     public Funcionario criar(FuncionarioForm form) {
-        if (form.getSenha() == null || form.getSenha().isBlank()) {
+        if (form.senha() == null || form.senha().isBlank()) {
             throw new RegraNegocioException("RN57", "a senha é obrigatória");
         }
         return gravar(new Funcionario(), form);
@@ -45,7 +45,7 @@ public class FuncionarioService {
     @Transactional
     public Funcionario atualizar(Long id, FuncionarioForm form, Long idLogado) {
         Funcionario funcionario = buscar(id);
-        if (id.equals(idLogado) && form.getPerfil() != funcionario.getPerfil()) {
+        if (id.equals(idLogado) && form.perfil() != funcionario.getPerfil()) {
             throw new RegraNegocioException("RN56", "você não pode mudar o próprio perfil");
         }
         return gravar(funcionario, form);
@@ -62,19 +62,19 @@ public class FuncionarioService {
     }
 
     private Funcionario gravar(Funcionario funcionario, FuncionarioForm form) {
-        String login = form.getLogin().strip();
+        String login = form.login().strip();
         boolean repetido = funcionarioRepository.findByLogin(login)
                 .filter(f -> !f.getId().equals(funcionario.getId()))
                 .isPresent();
         if (repetido) {
             throw new RegraNegocioException("RN57", "já existe um funcionário com esse login");
         }
-        funcionario.setNome(form.getNome().strip());
-        funcionario.setCargo(form.getCargo().strip());
+        funcionario.setNome(form.nome().strip());
+        funcionario.setCargo(form.cargo().strip());
         funcionario.setLogin(login);
-        funcionario.setPerfil(form.getPerfil());
-        if (form.getSenha() != null && !form.getSenha().isBlank()) {
-            funcionario.setSenhaHash(passwordEncoder.encode(validarSenha(form.getSenha())));
+        funcionario.setPerfil(form.perfil());
+        if (form.senha() != null && !form.senha().isBlank()) {
+            funcionario.setSenhaHash(passwordEncoder.encode(validarSenha(form.senha())));
         }
         return funcionarioRepository.save(funcionario);
     }
