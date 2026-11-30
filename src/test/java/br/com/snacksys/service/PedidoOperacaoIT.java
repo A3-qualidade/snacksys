@@ -1,5 +1,7 @@
 package br.com.snacksys.service;
 
+import br.com.snacksys.pagamento.FormaPagamento;
+import br.com.snacksys.pagamento.StatusPagamento;
 import br.com.snacksys.pedido.ItemPedido;
 import br.com.snacksys.pedido.Pedido;
 import br.com.snacksys.pedido.PedidoRepository;
@@ -26,6 +28,9 @@ class PedidoOperacaoIT {
 
     @Autowired
     private PedidoOperacaoService operacaoService;
+
+    @Autowired
+    private PagamentoService pagamentoService;
 
     @Autowired
     private PedidoRepository pedidoRepository;
@@ -56,7 +61,7 @@ class PedidoOperacaoIT {
                 "Cliente IT"
         ));
 
-        operacaoService.avancarStatus(salvo.getId(), StatusPedido.RECEBIDO);
+        pagamentoService.registrar(salvo.getId(), FormaPagamento.PIX, StatusPagamento.APROVADO);
         operacaoService.avancarStatus(salvo.getId(), StatusPedido.EM_PREPARO);
 
         Pedido atualizado = pedidoRepository.findById(salvo.getId()).orElseThrow();
@@ -74,11 +79,11 @@ class PedidoOperacaoIT {
                 902,
                 "Cliente Cancelamento"
         ));
-        operacaoService.avancarStatus(salvo.getId(), StatusPedido.RECEBIDO);
+        pagamentoService.registrar(salvo.getId(), FormaPagamento.PIX, StatusPagamento.APROVADO);
         operacaoService.avancarStatus(salvo.getId(), StatusPedido.EM_PREPARO);
 
         assertThrows(RegraNegocioException.class, () ->
-                operacaoService.avancarStatus(salvo.getId(), StatusPedido.CANCELADO)
+                operacaoService.cancelar(salvo.getId(), "Teste", null)
         );
 
         Pedido persistido = pedidoRepository.findById(salvo.getId()).orElseThrow();
@@ -94,7 +99,7 @@ class PedidoOperacaoIT {
                 903,
                 "Senha 903"
         ));
-        operacaoService.avancarStatus(salvo.getId(), StatusPedido.RECEBIDO);
+        pagamentoService.registrar(salvo.getId(), FormaPagamento.PIX, StatusPagamento.APROVADO);
         operacaoService.avancarStatus(salvo.getId(), StatusPedido.EM_PREPARO);
         operacaoService.avancarStatus(salvo.getId(), StatusPedido.PRONTO);
 

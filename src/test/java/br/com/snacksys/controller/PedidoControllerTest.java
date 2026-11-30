@@ -8,12 +8,13 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -21,12 +22,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import br.com.snacksys.config.SecurityConfig;
 import br.com.snacksys.pedido.ItemPedido;
 import br.com.snacksys.pedido.Pedido;
 import br.com.snacksys.pedido.RegraNegocioException;
+import br.com.snacksys.pedido.TipoConsumo;
 import br.com.snacksys.service.PedidoService;
+import br.com.snacksys.service.PedidoService.ItemSolicitado;
 
 @WebMvcTest(PedidoController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "ATENDENTE")
 class PedidoControllerTest {
 
     @Autowired
@@ -46,13 +52,13 @@ class PedidoControllerTest {
                 "João"
         );
 
-        when(pedidoService.criarPedido(eq(chave), any(), eq(101), eq("João")))
+        when(pedidoService.criarPedido(chave, List.of(new ItemSolicitado(1L, 2)), "João", TipoConsumo.LEVAR))
                 .thenReturn(pedidoCriado);
 
         String json = """
                 {
                   "chaveIdempotencia": "%s",
-                  "numeroChamada": 101,
+                  "tipoConsumo": "LEVAR",
                   "nomeChamada": "João",
                   "itens": [
                     { "produtoId": 1, "quantidade": 2, "precoUnitario": 12.50 }
@@ -75,13 +81,13 @@ class PedidoControllerTest {
     void criarPedido_semItens_retorna400BadRequest() throws Exception {
         UUID chave = UUID.randomUUID();
 
-        when(pedidoService.criarPedido(eq(chave), eq(List.of()), eq(102), eq("Maria")))
+        when(pedidoService.criarPedido(chave, List.of(), "Maria", TipoConsumo.COMER_AQUI))
                 .thenThrow(new RegraNegocioException("RN01", "pedido precisa de ao menos 1 item"));
 
         String jsonSemItens = """
                 {
                   "chaveIdempotencia": "%s",
-                  "numeroChamada": 102,
+                  "tipoConsumo": "COMER_AQUI",
                   "nomeChamada": "Maria",
                   "itens": []
                 }
@@ -93,7 +99,7 @@ class PedidoControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.regra").value("RN01"));
 
-        verify(pedidoService).criarPedido(eq(chave), eq(List.of()), eq(102), eq("Maria"));
+        verify(pedidoService).criarPedido(chave, List.of(), "Maria", TipoConsumo.COMER_AQUI);
     }
 
     @Test
@@ -147,7 +153,7 @@ class PedidoControllerTest {
         String jsonSemItens = """
                 {
                   "chaveIdempotencia": "11111111-1111-1111-1111-111111111111",
-                  "numeroChamada": 10,
+                  "tipoConsumo": "LEVAR",
                   "nomeChamada": "Teste"
                 }
                 """;
@@ -158,4 +164,20 @@ class PedidoControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void jsonInvalido_retorna400() throws Exception {
+        mockMvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content("{x"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.regra").value("REQUISICAO"));
+    }
+
+    @Test
+    void conflitoNoBanco_retorna409() throws Exception {
+        when(pedidoService.criarPedido(any(), any(), any(), any()))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("conflito"));
+
+        mockMvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.regra").value("CONFLITO"));
+    }
 }
