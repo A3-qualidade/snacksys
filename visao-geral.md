@@ -122,19 +122,27 @@ O sistema deverá buscar:
 - **Testabilidade:** permitir validar requisitos e detectar defeitos por meio de testes apropriados.
 - **Rastreabilidade:** relacionar requisitos, decisões, implementação e testes relevantes.
 
-## 7. Decisões ainda pendentes
+## 7. Situação das decisões
 
-As seguintes definições deverão ser discutidas e documentadas durante o planejamento, sem serem consideradas resolvidas antecipadamente:
+Atualizado em 29/11/2026. O registro oficial está em [decisoes.md](decisoes.md) e prevalece sobre os trechos deste documento que ainda tratam estes temas como futuros.
 
-- Linguagens, frameworks e bibliotecas do front-end e do back-end.
-- Banco de dados e estratégia de versionamento do esquema.
+### 7.1 Já definidas
+
+- Linguagem, frameworks e banco: Java 21, Spring Boot, Thymeleaf e PostgreSQL 17.
+- Versionamento do esquema: migrations com Flyway.
+- Pagamento: simulado, no totem.
+- Controle de estoque: por unidade de produto.
+- Perfis de funcionários: Gerente e Atendente.
+- Cancelamento: permitido somente antes do preparo.
+- Aviso de pedido pronto: existe uma tela de chamada.
+
+### 7.2 Ainda pendentes
+
 - Arquitetura e organização dos módulos.
 - Equipamento e modo de operação do totem: computador, monitor touchscreen ou outra alternativa viável.
-- Fluxo de pagamento: no totem, em caixa separado ou em outra modalidade.
-- Forma de identificar o pedido e informar ao cliente que está pronto para retirada.
-- Níveis de controle do estoque: unidades de produtos vendidos ou ingredientes e fichas técnicas.
-- Perfis, permissões e responsabilidades dos funcionários.
-- Regras de cancelamento, indisponibilidade de produtos, devolução ao estoque e falhas durante o registro do pedido.
+- Identificação do cliente na chamada: nome, número ou ambos.
+- Permissões de cada perfil.
+- Motivo e reembolso no cancelamento, indisponibilidade de produtos, momento da baixa e devolução ao estoque e falhas durante o registro do pedido.
 - Estratégia de testes, integração, implantação e apresentação acadêmica.
 - Viabilidade de um pager físico com Arduino como extensão opcional futura.
 
