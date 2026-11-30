@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: cabeca('Produtos')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu('produtos')}"></header>
+<main class="conteudo">
+    <div class="cabecalho">
+        <h1>Produtos</h1>
+        <a class="botao" th:href="@{/gestao/produtos/novo}">Novo produto</a>
+    </div>
+    <th:block th:replace="~{fragments/layout :: mensagens}"></th:block>
+    <form class="linha cartao" method="get" th:action="@{/gestao/produtos}">
+        <div class="campo"><label for="busca">Buscar por nome</label><input id="busca" name="busca" th:value="${busca}"></div>
+        <button class="botao botao-claro" type="submit">Buscar</button>
+    </form>
+    <div class="cartao tabela-rolagem">
+        <table>
+            <thead><tr><th scope="col">Produto</th><th scope="col">Categoria</th><th class="numero" scope="col">Preço</th><th scope="col">Estoque</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
+            <tbody>
+            <tr th:each="produto : ${produtos}">
+                <td><strong th:text="${produto.nome}"></strong><div class="suave pequeno" th:text="${produto.descricao}"></div></td>
+                <td th:text="${produto.categoria.nome}"></td>
+                <td class="numero" th:text="'R$ ' + ${#numbers.formatDecimal(produto.preco, 1, 'POINT', 2, 'COMMA')}"></td>
+                <td><a class="mini" th:if="${produto.controlaEstoque}" th:href="@{/gestao/estoque/{id}(id=${produto.id})}">Ver estoque</a><span class="suave" th:unless="${produto.controlaEstoque}">Sem controle</span></td>
+                <td><span class="etiqueta" th:classappend="${produto.ativo} ? 'etiqueta-ok' : 'etiqueta-erro'" th:text="${produto.ativo} ? 'Ativo' : 'Inativo'"></span></td>
+                <td><div class="acoes">
+                    <a class="mini" th:href="@{/gestao/produtos/{id}(id=${produto.id})}">Editar</a>
+                    <form method="post" th:action="@{/gestao/produtos/{id}/ativo(id=${produto.id})}"><button class="mini" type="submit" th:text="${produto.ativo} ? 'Desativar' : 'Ativar'"></button></form>
+                    <form method="post" th:action="@{/gestao/produtos/{id}/excluir(id=${produto.id})}" data-confirmar="Excluir este produto?"><button class="mini mini-perigo" type="submit">Excluir</button></form>
+                </div></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(produtos)}"><td class="vazio" colspan="6">Nenhum produto encontrado.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <script th:src="@{/js/confirmar.js}"></script>
+</main>
+</body>
+</html>
