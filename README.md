@@ -73,7 +73,38 @@ No mesmo PowerShell, execute:
 
 O Flyway realizará automaticamente as migrações pendentes do banco de dados.
 
-A aplicação estará disponível em http://localhost:8080.
+No macOS ou Linux, os passos 4 e 5 equivalem a:
+
+```bash
+set -a; source .env; set +a
+./mvnw spring-boot:run
+```
+
+A aplicação estará disponível em http://localhost:8080:
+
+| Endereço | Tela | Acesso |
+|---|---|---|
+| `/totem` | Totem de autoatendimento | Público |
+| `/chamada` | Pedidos prontos para retirada | Público |
+| `/operacao` | Painel e histórico de pedidos | Atendente e gerente |
+| `/gestao/estoque` | Controle de estoque | Consulta: ambos. Entrada e ajuste: gerente |
+| `/gestao/clientes` | Clientes | Atendente e gerente |
+| `/gestao/produtos`, `/gestao/categorias`, `/gestao/funcionarios`, `/gestao/relatorios` | Gestão | Gerente |
+
+Os logins de demonstração são criados pelos [dados iniciais](#dados-iniciais-de-desenvolvimento-opcional).
+
+### Pedido pela API
+
+`POST /pedidos` recebe os itens, o nome e o tipo de consumo (`COMER_AQUI` ou `LEVAR`). O preço vem do cadastro e o número de chamada é gerado pelo sistema. Repetir a chave devolve o pedido já criado.
+
+```json
+{
+  "chaveIdempotencia": "11111111-1111-1111-1111-111111111111",
+  "nomeChamada": "Maria",
+  "tipoConsumo": "LEVAR",
+  "itens": [{ "produtoId": 1, "quantidade": 2 }]
+}
+```
 
 ### Pagamento simulado
 
@@ -86,7 +117,7 @@ Após criar um pedido, registre o pagamento em `POST /pedidos/{id}/pagamentos` c
 }
 ```
 
-Use `GET /pedidos/{id}/pagamentos` para consultar as tentativas registradas.
+Use `GET /pedidos/{id}/pagamentos` para consultar as tentativas registradas. As consultas de pedidos e pagamentos exigem login de funcionário.
 
 ### Conexão pelo DBeaver
 
@@ -128,10 +159,11 @@ docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U snacksys -d snacksys 
 
 O script disponibiliza:
 
-- 4 categorias;
-- 16 produtos;
-- 12 produtos com controle de estoque;
-- 4 produtos sem controle de estoque.
+- 6 categorias;
+- 17 produtos, 10 deles com controle de estoque e um esgotado;
+- dois logins de demonstração, somente para uso local: `gerente` / `gerente123` e `atendente` / `atendente123`.
+
+Quem já executou a versão anterior pode executar esta: os produtos existentes são movidos para as novas categorias.
 
 A execução é opcional e não faz parte das migrações do Flyway.
 
@@ -145,7 +177,7 @@ Com o banco em funcionamento e a variável de ambiente da senha configurada, exe
 .\mvnw.cmd clean verify
 ```
 
-O relatório de cobertura JaCoCo estará disponível em:
+O build falha se a cobertura de linhas ficar abaixo de 75%. O relatório de cobertura JaCoCo estará disponível em:
 
 `target/site/jacoco/index.html`
 
