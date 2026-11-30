@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: cabeca('Relatórios')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu('relatorios')}"></header>
+<main class="conteudo">
+    <div class="cabecalho">
+        <h1>Relatórios</h1>
+        <form class="linha" method="get" th:action="@{/gestao/relatorios}">
+            <div class="campo"><label for="inicio">De</label><input id="inicio" type="date" name="inicio" th:value="${#temporals.format(inicio, 'yyyy-MM-dd')}"></div>
+            <div class="campo"><label for="fim">Até</label><input id="fim" type="date" name="fim" th:value="${#temporals.format(fim, 'yyyy-MM-dd')}"></div>
+            <button class="botao" type="submit">Consultar</button>
+        </form>
+    </div>
+    <th:block th:replace="~{fragments/layout :: mensagens}"></th:block>
+    <th:block th:if="${relatorio != null}">
+        <div class="indicadores">
+            <div class="indicador">Pedidos pagos<strong th:text="${relatorio.pedidos}"></strong></div>
+            <div class="indicador">Vendas<strong th:text="'R$ ' + ${#numbers.formatDecimal(relatorio.total, 1, 'POINT', 2, 'COMMA')}"></strong></div>
+            <div class="indicador">Valor médio por pedido<strong th:text="'R$ ' + ${#numbers.formatDecimal(relatorio.ticketMedio, 1, 'POINT', 2, 'COMMA')}"></strong></div>
+        </div>
+        <div class="duas-colunas">
+            <section>
+            <h2>Produtos mais vendidos</h2>
+            <div class="cartao tabela-rolagem">
+                <table>
+                    <thead><tr><th scope="col">Produto</th><th class="numero" scope="col">Unidades</th><th class="numero" scope="col">Total</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p : ${relatorio.maisVendidos}"><td th:text="${p.nome}"></td><td class="numero" th:text="${p.quantidade}"></td><td class="numero" th:text="'R$ ' + ${#numbers.formatDecimal(p.total, 1, 'POINT', 2, 'COMMA')}"></td></tr>
+                    <tr th:if="${#lists.isEmpty(relatorio.maisVendidos)}"><td class="vazio" colspan="3">Nenhuma venda no período.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <h2>Vendas por forma de pagamento</h2>
+            <div class="cartao tabela-rolagem">
+                <table>
+                    <thead><tr><th scope="col">Forma</th><th class="numero" scope="col">Pedidos</th><th class="numero" scope="col">Total</th></tr></thead>
+                    <tbody>
+                    <tr th:each="v : ${relatorio.porForma}"><td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(v.forma, '_', ' ')))}"></td><td class="numero" th:text="${v.pedidos}"></td><td class="numero" th:text="'R$ ' + ${#numbers.formatDecimal(v.total, 1, 'POINT', 2, 'COMMA')}"></td></tr>
+                    <tr th:if="${#lists.isEmpty(relatorio.porForma)}"><td class="vazio" colspan="3">Nenhuma venda no período.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            </section>
+            <section>
+            <h2>Vendas por dia</h2>
+            <div class="cartao tabela-rolagem">
+                <table>
+                    <thead><tr><th scope="col">Data</th><th class="numero" scope="col">Pedidos</th><th class="numero" scope="col">Total</th></tr></thead>
+                    <tbody>
+                    <tr th:each="v : ${relatorio.porDia}"><td th:text="${#temporals.format(v.data, 'dd/MM/yyyy')}"></td><td class="numero" th:text="${v.pedidos}"></td><td class="numero" th:text="'R$ ' + ${#numbers.formatDecimal(v.total, 1, 'POINT', 2, 'COMMA')}"></td></tr>
+                    <tr th:if="${#lists.isEmpty(relatorio.porDia)}"><td class="vazio" colspan="3">Nenhuma venda no período.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <h2>Estoque baixo</h2>
+            <div class="cartao tabela-rolagem">
+                <table>
+                    <thead><tr><th scope="col">Produto</th><th class="numero" scope="col">Saldo</th><th class="numero" scope="col">Mínimo</th></tr></thead>
+                    <tbody>
+                    <tr th:each="e : ${relatorio.estoqueBaixo}"><td th:text="${e.nome}"></td><td class="numero" th:text="${e.saldo}"></td><td class="numero" th:text="${e.minimo}"></td></tr>
+                    <tr th:if="${#lists.isEmpty(relatorio.estoqueBaixo)}"><td class="vazio" colspan="3">Nenhum produto com estoque baixo.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            </section>
+        </div>
+    </th:block>
+</main>
+</body>
+</html>

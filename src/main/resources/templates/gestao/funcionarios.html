@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: cabeca('Funcionários')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu('funcionarios')}"></header>
+<main class="conteudo">
+    <div class="cabecalho">
+        <h1>Funcionários</h1>
+        <a class="botao" th:href="@{/gestao/funcionarios/novo}">Novo funcionário</a>
+    </div>
+    <th:block th:replace="~{fragments/layout :: mensagens}"></th:block>
+    <div class="cartao tabela-rolagem">
+        <table>
+            <thead><tr><th scope="col">Nome</th><th scope="col">Cargo</th><th scope="col">Login</th><th scope="col">Perfil</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
+            <tbody>
+            <tr th:each="f : ${funcionarios}">
+                <td th:text="${f.nome}"></td>
+                <td th:text="${f.cargo}"></td>
+                <td th:text="${f.login}"></td>
+                <td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(f.perfil.name(), '_', ' ')))}"></td>
+                <td><span class="etiqueta" th:classappend="${f.ativo} ? 'etiqueta-ok' : 'etiqueta-erro'" th:text="${f.ativo} ? 'Ativo' : 'Inativo'"></span></td>
+                <td><div class="acoes">
+                    <a class="mini" th:href="@{/gestao/funcionarios/{id}(id=${f.id})}">Editar</a>
+                    <form method="post" th:action="@{/gestao/funcionarios/{id}/ativo(id=${f.id})}"><button class="mini" type="submit" th:text="${f.ativo} ? 'Desativar' : 'Ativar'"></button></form>
+                </div></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

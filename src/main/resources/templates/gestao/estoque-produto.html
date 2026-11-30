@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: cabeca('Estoque')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu('estoque')}"></header>
+<main class="conteudo">
+    <div class="cabecalho">
+        <h1 th:text="${produto.nome}"></h1>
+        <a class="botao botao-claro" th:href="@{/gestao/estoque}">Voltar</a>
+    </div>
+    <th:block th:replace="~{fragments/layout :: mensagens}"></th:block>
+    <div class="indicadores">
+        <div class="indicador">Saldo atual<strong th:text="${saldo}"></strong></div>
+        <div class="indicador">Estoque mínimo<strong th:text="${produto.estoqueMinimo}"></strong></div>
+    </div>
+    <div class="duas-colunas" sec:authorize="hasRole('GERENTE')">
+        <form class="cartao" method="post" th:action="@{/gestao/estoque/{id}/entrada(id=${produto.id})}">
+            <h2>Registrar entrada</h2>
+            <div class="campos">
+                <div class="campo"><label for="quantidade">Quantidade</label><input id="quantidade" type="number" name="quantidade" min="1" required></div>
+                <div class="campo"><label for="motivoEntrada">Observação (opcional)</label><input id="motivoEntrada" name="motivo" maxlength="255"></div>
+            </div>
+            <div class="formulario-acoes"><button class="botao" type="submit">Registrar entrada</button></div>
+        </form>
+        <form class="cartao" method="post" th:action="@{/gestao/estoque/{id}/ajuste(id=${produto.id})}">
+            <h2>Ajustar saldo</h2>
+            <div class="campos">
+                <div class="campo"><label for="diferenca">Diferença (use - para reduzir)</label><input id="diferenca" type="number" name="diferenca" required></div>
+                <div class="campo"><label for="motivoAjuste">Motivo</label><input id="motivoAjuste" name="motivo" maxlength="255" required></div>
+            </div>
+            <div class="formulario-acoes"><button class="botao" type="submit">Registrar ajuste</button></div>
+        </form>
+    </div>
+    <h2>Histórico</h2>
+    <div class="cartao tabela-rolagem">
+        <table>
+            <thead><tr><th scope="col">Data</th><th scope="col">Tipo</th><th class="numero" scope="col">Quantidade</th><th scope="col">Motivo</th></tr></thead>
+            <tbody>
+            <tr th:each="m : ${movimentacoes}">
+                <td th:text="${#temporals.format(m.criadoEm.toLocalDateTime(), 'dd/MM/yyyy HH:mm')}"></td>
+                <td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(m.tipo.name(), '_', ' ')))}"></td>
+                <td class="numero" th:text="${m.quantidade > 0 ? '+' + m.quantidade : m.quantidade}"></td>
+                <td th:text="${m.motivo != null ? m.motivo : (m.pedidoId != null ? 'Pedido ' + m.pedidoId : '-')}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(movimentacoes)}"><td class="vazio" colspan="4">Nenhuma movimentação registrada.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

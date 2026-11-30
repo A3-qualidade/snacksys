@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: cabeca('Histórico')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu('historico')}"></header>
+<main class="conteudo">
+    <div class="cabecalho">
+        <h1>Histórico de pedidos</h1>
+        <form class="linha" method="get" th:action="@{/operacao/historico}">
+            <div class="campo"><label for="data">Data</label><input id="data" type="date" name="data" th:value="${#temporals.format(data, 'yyyy-MM-dd')}"></div>
+            <button class="botao" type="submit">Consultar</button>
+        </form>
+    </div>
+    <th:block th:replace="~{fragments/layout :: mensagens}"></th:block>
+    <div class="cartao tabela-rolagem">
+        <table>
+            <thead><tr><th scope="col">Número</th><th scope="col">Cliente</th><th scope="col">Itens</th><th scope="col">Tipo</th><th scope="col">Situação</th><th class="numero" scope="col">Total</th></tr></thead>
+            <tbody>
+            <tr th:each="pedido : ${pedidos}">
+                <td th:text="'#' + ${pedido.numeroChamada}"></td>
+                <td th:text="${pedido.nomeChamada} ?: '-'"></td>
+                <td><div th:each="item : ${pedido.itens}" th:text="${item.quantidade} + ' × ' + (${nomes.get(item.produtoId)} ?: 'Produto')"></div></td>
+                <td th:text="${pedido.tipoConsumo != null ? pedido.tipoConsumo.descricao : '-'}"></td>
+                <td>
+                    <span class="etiqueta" th:classappend="${pedido.status.name() == 'CANCELADO' ? 'etiqueta-erro' : (pedido.status.name() == 'ENTREGUE' ? 'etiqueta-ok' : '')}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(pedido.status.name(), '_', ' ')))}"></span>
+                    <div class="suave pequeno" th:if="${pedido.motivoCancelamento != null}" th:text="${pedido.motivoCancelamento}"></div>
+                </td>
+                <td class="numero" th:text="'R$ ' + ${#numbers.formatDecimal(pedido.valorTotal, 1, 'POINT', 2, 'COMMA')}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(pedidos)}"><td class="vazio" colspan="6">Nenhum pedido nesta data.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

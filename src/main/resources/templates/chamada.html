@@ -2,18 +2,24 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="refresh" content="10">
-    <title>SnackSys - Chamada de Pedidos</title>
+    <title>Chamada de pedidos · SnackSys</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/icone.svg}">
+    <link rel="stylesheet" th:href="@{/css/base.css}">
+    <link rel="stylesheet" th:href="@{/css/gestao.css}">
 </head>
 <body>
-<h1>Pedidos Prontos para Retirada</h1>
-
-<ul>
-    <li th:each="pedido : ${pedidosProntos}">
-        <strong th:text="'Senha #' + ${pedido.numeroChamada}">Senha #101</strong>
-        <span th:if="${pedido.nomeChamada != null}" th:text="' - ' + ${pedido.nomeChamada}"></span>
-    </li>
-</ul>
-<p th:if="${#lists.isEmpty(pedidosProntos)}">Nenhum pedido pronto no momento.</p>
+<main class="chamada">
+    <span class="logo"><span class="logo-marca">S</span>SnackSys</span>
+    <h1>Pedidos prontos para retirada</h1>
+    <ul th:unless="${#lists.isEmpty(pedidosProntos)}">
+        <li th:each="pedido : ${pedidosProntos}">
+            <strong th:text="${pedido.nomeChamada} ?: 'Pedido'">Maria</strong>
+            <span th:text="'Senha #' + ${pedido.numeroChamada}">Senha #1</span>
+        </li>
+    </ul>
+    <p th:if="${#lists.isEmpty(pedidosProntos)}">Nenhum pedido pronto no momento.</p>
+</main>
 </body>
 </html>

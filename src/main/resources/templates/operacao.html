@@ -1,64 +1,101 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>SnackSys - Painel de Operação</title>
-</head>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: cabeca('Pedidos')}"></head>
 <body>
-<h1>Painel de Operação de Pedidos</h1>
-
-<div th:if="${sucesso}" th:text="${sucesso}" style="color: green;"></div>
-<div th:if="${erro}" th:text="${erro}" style="color: red;"></div>
-
-<table border="1" cellpadding="6">
-    <thead>
-    <tr>
-        <th>Senha</th>
-        <th>Cliente / Chamada</th>
-        <th>Status Atual</th>
-        <th>Total</th>
-        <th>Ações</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:each="pedido : ${pedidos}">
-        <td th:text="${pedido.numeroChamada}">101</td>
-        <td th:text="${pedido.nomeChamada != null ? pedido.nomeChamada : '-'}">-</td>
-        <td th:text="${pedido.status}">RECEBIDO</td>
-        <td th:text="${pedido.valorTotal}">0.00</td>
-        <td>
-            <form th:if="${pedido.status.name() == 'AGUARDANDO_PAGAMENTO'}"
-                  th:action="@{/operacao/pedidos/{id}/status(id=${pedido.id})}" method="post" style="display:inline;">
-                <input type="hidden" name="novoStatus" value="RECEBIDO"/>
-                <button type="submit">Confirmar Pagamento</button>
-            </form>
-
-            <form th:if="${pedido.status.name() == 'RECEBIDO'}"
-                  th:action="@{/operacao/pedidos/{id}/status(id=${pedido.id})}" method="post" style="display:inline;">
-                <input type="hidden" name="novoStatus" value="EM_PREPARO"/>
-                <button type="submit">Iniciar Preparo</button>
-            </form>
-
-            <form th:if="${pedido.status.name() == 'EM_PREPARO'}"
-                  th:action="@{/operacao/pedidos/{id}/status(id=${pedido.id})}" method="post" style="display:inline;">
-                <input type="hidden" name="novoStatus" value="PRONTO"/>
-                <button type="submit">Marcar Pronto</button>
-            </form>
-
-            <form th:if="${pedido.status.name() == 'PRONTO'}"
-                  th:action="@{/operacao/pedidos/{id}/status(id=${pedido.id})}" method="post" style="display:inline;">
-                <input type="hidden" name="novoStatus" value="ENTREGUE"/>
-                <button type="submit">Confirmar Retirada</button>
-            </form>
-
-            <form th:if="${pedido.status.name() == 'AGUARDANDO_PAGAMENTO' or pedido.status.name() == 'RECEBIDO'}"
-                  th:action="@{/operacao/pedidos/{id}/status(id=${pedido.id})}" method="post" style="display:inline;">
-                <input type="hidden" name="novoStatus" value="CANCELADO"/>
-                <button type="submit">Cancelar</button>
-            </form>
-        </td>
-    </tr>
-    </tbody>
-</table>
+<header th:replace="~{fragments/layout :: menu('operacao')}"></header>
+<main class="conteudo">
+    <div class="cabecalho">
+        <h1>Painel de pedidos</h1>
+        <div class="acoes">
+            <a class="botao botao-claro" th:href="@{/chamada}" target="_blank" rel="noopener">Tela de chamada</a>
+            <a class="botao" th:href="@{/operacao}">Atualizar</a>
+        </div>
+    </div>
+    <th:block th:replace="~{fragments/layout :: mensagens}"></th:block>
+    <div class="quadro">
+        <section class="coluna">
+            <h2>Aguardando pagamento</h2>
+            <article class="pedido" th:each="pedido : ${pedidos}" th:if="${pedido.status.name() == 'AGUARDANDO_PAGAMENTO'}">
+                <div class="pedido-topo">
+                    <span th:text="'#' + ${pedido.numeroChamada} + ' ' + (${pedido.nomeChamada} ?: '')">#1 Maria</span>
+                    <span th:text="${#temporals.format(pedido.criadoEm.toLocalDateTime(), 'HH:mm')}">12:00</span>
+                </div>
+                <span class="etiqueta" th:if="${pedido.tipoConsumo != null}" th:text="${pedido.tipoConsumo.descricao}">Levar</span>
+                <ul>
+                    <li th:each="item : ${pedido.itens}" th:text="${item.quantidade} + ' × ' + (${nomes.get(item.produtoId)} ?: 'Produto')">1 × Café</li>
+                </ul>
+                <p class="suave" th:text="'R$ ' + ${#numbers.formatDecimal(pedido.valorTotal, 1, 'POINT', 2, 'COMMA')}">R$ 10,00</p>
+                <details>
+                    <summary>Cancelar pedido</summary>
+                    <form th:action="@{/operacao/pedidos/{id}/cancelar(id=${pedido.id})}" method="post">
+                        <input name="motivo" required maxlength="255" placeholder="Motivo do cancelamento" aria-label="Motivo do cancelamento">
+                        <button class="mini mini-perigo" type="submit">Confirmar cancelamento</button>
+                    </form>
+                </details>
+            </article>
+        </section>
+        <section class="coluna">
+            <h2>Recebidos</h2>
+            <article class="pedido" th:each="pedido : ${pedidos}" th:if="${pedido.status.name() == 'RECEBIDO'}">
+                <div class="pedido-topo">
+                    <span th:text="'#' + ${pedido.numeroChamada} + ' ' + (${pedido.nomeChamada} ?: '')">#1 Maria</span>
+                    <span th:text="${#temporals.format(pedido.criadoEm.toLocalDateTime(), 'HH:mm')}">12:00</span>
+                </div>
+                <span class="etiqueta" th:if="${pedido.tipoConsumo != null}" th:text="${pedido.tipoConsumo.descricao}">Levar</span>
+                <ul>
+                    <li th:each="item : ${pedido.itens}" th:text="${item.quantidade} + ' × ' + (${nomes.get(item.produtoId)} ?: 'Produto')">1 × Café</li>
+                </ul>
+                <p class="suave" th:text="'R$ ' + ${#numbers.formatDecimal(pedido.valorTotal, 1, 'POINT', 2, 'COMMA')}">R$ 10,00</p>
+                <form th:action="@{/operacao/pedidos/{id}/status(id=${pedido.id})}" method="post">
+                    <input type="hidden" name="novoStatus" value="EM_PREPARO">
+                    <button class="mini mini-principal" type="submit">Iniciar preparo</button>
+                </form>
+                <details>
+                    <summary>Cancelar pedido</summary>
+                    <form th:action="@{/operacao/pedidos/{id}/cancelar(id=${pedido.id})}" method="post">
+                        <input name="motivo" required maxlength="255" placeholder="Motivo do cancelamento" aria-label="Motivo do cancelamento">
+                        <button class="mini mini-perigo" type="submit">Confirmar cancelamento</button>
+                    </form>
+                </details>
+            </article>
+        </section>
+        <section class="coluna">
+            <h2>Em preparo</h2>
+            <article class="pedido" th:each="pedido : ${pedidos}" th:if="${pedido.status.name() == 'EM_PREPARO'}">
+                <div class="pedido-topo">
+                    <span th:text="'#' + ${pedido.numeroChamada} + ' ' + (${pedido.nomeChamada} ?: '')">#1 Maria</span>
+                    <span th:text="${#temporals.format(pedido.criadoEm.toLocalDateTime(), 'HH:mm')}">12:00</span>
+                </div>
+                <span class="etiqueta" th:if="${pedido.tipoConsumo != null}" th:text="${pedido.tipoConsumo.descricao}">Levar</span>
+                <ul>
+                    <li th:each="item : ${pedido.itens}" th:text="${item.quantidade} + ' × ' + (${nomes.get(item.produtoId)} ?: 'Produto')">1 × Café</li>
+                </ul>
+                <p class="suave" th:text="'R$ ' + ${#numbers.formatDecimal(pedido.valorTotal, 1, 'POINT', 2, 'COMMA')}">R$ 10,00</p>
+                <form th:action="@{/operacao/pedidos/{id}/status(id=${pedido.id})}" method="post">
+                    <input type="hidden" name="novoStatus" value="PRONTO">
+                    <button class="mini mini-principal" type="submit">Marcar pronto</button>
+                </form>
+            </article>
+        </section>
+        <section class="coluna">
+            <h2>Prontos</h2>
+            <article class="pedido" th:each="pedido : ${pedidos}" th:if="${pedido.status.name() == 'PRONTO'}">
+                <div class="pedido-topo">
+                    <span th:text="'#' + ${pedido.numeroChamada} + ' ' + (${pedido.nomeChamada} ?: '')">#1 Maria</span>
+                    <span th:text="${#temporals.format(pedido.criadoEm.toLocalDateTime(), 'HH:mm')}">12:00</span>
+                </div>
+                <span class="etiqueta" th:if="${pedido.tipoConsumo != null}" th:text="${pedido.tipoConsumo.descricao}">Levar</span>
+                <ul>
+                    <li th:each="item : ${pedido.itens}" th:text="${item.quantidade} + ' × ' + (${nomes.get(item.produtoId)} ?: 'Produto')">1 × Café</li>
+                </ul>
+                <p class="suave" th:text="'R$ ' + ${#numbers.formatDecimal(pedido.valorTotal, 1, 'POINT', 2, 'COMMA')}">R$ 10,00</p>
+                <form th:action="@{/operacao/pedidos/{id}/status(id=${pedido.id})}" method="post">
+                    <input type="hidden" name="novoStatus" value="ENTREGUE">
+                    <button class="mini mini-principal" type="submit">Confirmar retirada</button>
+                </form>
+            </article>
+        </section>
+    </div>
+</main>
 </body>
 </html>

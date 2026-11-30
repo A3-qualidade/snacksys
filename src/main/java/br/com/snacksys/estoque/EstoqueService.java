@@ -162,6 +162,25 @@ public class EstoqueService {
         movimentacaoRepository.save(movimentacao);
     }
 
+    // Devolve tudo o que foi baixado pelo pedido (RN51)
+    @Transactional
+    public void estornarPedido(Long pedidoId) {
+        movimentacaoRepository.findByPedidoId(pedidoId).stream()
+                .filter(m -> m.getTipo() == MovimentacaoEstoque.Tipo.SAIDA_VENDA)
+                .map(MovimentacaoEstoque::getProdutoId)
+                .sorted()
+                .toList()
+                .forEach(produtoId -> estornarEstoque(pedidoId, produtoId));
+    }
+
+    // Cria o registro de estoque do produto, se ainda não existir (RN49)
+    @Transactional
+    public void garantirEstoque(Long produtoId) {
+        if (estoqueRepository.findByProdutoId(produtoId).isEmpty()) {
+            estoqueRepository.saveAndFlush(new Estoque(produtoId));
+        }
+    }
+
     // Registra entrada de produtos no estoque
     @Transactional
     public void registrarEntrada(
@@ -273,6 +292,12 @@ public class EstoqueService {
 
         return movimentacaoRepository
                 .findByProdutoIdOrderByCriadoEmDesc(produtoId);
+    }
+
+    // Consulta o saldo de todos os produtos com controle de estoque
+    @Transactional(readOnly = true)
+    public java.util.List<SaldoProduto> listarSaldos() {
+        return estoqueRepository.listarSaldos();
     }
 
     // Consulta produtos com estoque baixo

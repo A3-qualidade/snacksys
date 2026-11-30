@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: cabeca('Entrar')}"></head>
+<body>
+<main class="central">
+    <form class="painel-central" method="post" th:action="@{/login}">
+        <a class="logo" th:href="@{/}"><span class="logo-marca">S</span>SnackSys</a>
+        <h1>Área da equipe</h1>
+        <div class="mensagem mensagem-erro" role="alert" th:if="${param.error}">Login ou senha incorretos.</div>
+        <div class="mensagem mensagem-sucesso" role="status" th:if="${param.logout}">Você saiu do sistema.</div>
+        <div class="campo"><label for="username">Login</label><input id="username" name="username" autocomplete="username" required autofocus></div>
+        <div class="campo"><label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+        <button class="botao" type="submit">Entrar</button>
+    </form>
+</main>
+</body>
+</html>

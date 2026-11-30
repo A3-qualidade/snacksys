@@ -10,4 +10,9 @@ public class HomeController {
     public String exibirInicio() {
         return "inicio";
     }
+
+    @GetMapping("/login")
+    public String exibirLogin() {
+        return "login";
+    }
 }

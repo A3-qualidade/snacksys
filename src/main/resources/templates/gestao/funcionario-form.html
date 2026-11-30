@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: cabeca('Funcionário')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu('funcionarios')}"></header>
+<main class="conteudo">
+    <div class="cabecalho"><h1 th:text="${funcionarioId == null} ? 'Novo funcionário' : 'Editar funcionário'"></h1></div>
+    <th:block th:replace="~{fragments/layout :: mensagens}"></th:block>
+    <form class="cartao" method="post" th:object="${form}"
+          th:action="${funcionarioId == null} ? @{/gestao/funcionarios} : @{/gestao/funcionarios/{id}(id=${funcionarioId})}">
+        <div class="campos">
+            <div class="campo"><label for="nome">Nome</label><input th:field="*{nome}" maxlength="120" required><span class="erro-campo" th:errors="*{nome}"></span></div>
+            <div class="campo"><label for="cargo">Cargo</label><input th:field="*{cargo}" maxlength="60" required><span class="erro-campo" th:errors="*{cargo}"></span></div>
+            <div class="campo"><label for="login">Login</label><input th:field="*{login}" maxlength="100" autocomplete="off" required><span class="erro-campo" th:errors="*{login}"></span></div>
+            <div class="campo"><label for="senha" th:text="${funcionarioId == null} ? 'Senha (mínimo 8 caracteres)' : 'Nova senha (vazio mantém a atual)'"></label><input id="senha" name="senha" type="password" autocomplete="new-password"></div>
+            <div class="campo"><label for="perfil">Perfil</label>
+                <select th:field="*{perfil}" required><option value="">Escolha</option><option th:each="p : ${perfis}" th:value="${p}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(p.name(), '_', ' ')))}"></option></select><span class="erro-campo" th:errors="*{perfil}"></span></div>
+        </div>
+        <div class="formulario-acoes"><button class="botao" type="submit">Salvar</button><a class="botao botao-claro" th:href="@{/gestao/funcionarios}">Voltar</a></div>
+    </form>
+</main>
+</body>
+</html>

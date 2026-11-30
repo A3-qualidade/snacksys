@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,6 +29,8 @@ import java.util.concurrent.ThreadLocalRandom;
 @Entity
 @Table(name = "pedidos")
 public class Pedido {
+
+    public static final int MOTIVO_MAXIMO = 255;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -54,6 +57,20 @@ public class Pedido {
 
     @Column(name = "valor_total", nullable = false, precision = 12, scale = 2)
     private BigDecimal valorTotal;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_consumo", length = 20)
+    private TipoConsumo tipoConsumo;
+
+    @Column(name = "motivo_cancelamento", length = MOTIVO_MAXIMO)
+    private String motivoCancelamento;
+
+    @Column(name = "cancelado_por")
+    private Long canceladoPor;
+
+    @Version
+    @Column(nullable = false)
+    private long versao;
 
     @Column(name = "criado_em", nullable = false)
     private OffsetDateTime criadoEm;
@@ -84,6 +101,15 @@ public class Pedido {
         OffsetDateTime agora = OffsetDateTime.now();
         this.criadoEm = agora;
         this.atualizadoEm = agora;
+    }
+
+    public Pedido(UUID chaveIdempotencia, List<ItemPedido> itens, int numeroChamada,
+                  String nomeChamada, TipoConsumo tipoConsumo) {
+        this(chaveIdempotencia, itens, numeroChamada, nomeChamada);
+        if (tipoConsumo == null) {
+            throw new RegraNegocioException("RN29", "informe se o pedido é para comer aqui ou levar");
+        }
+        this.tipoConsumo = tipoConsumo;
     }
 
     private static UUID validarChave(UUID chave) {
@@ -141,12 +167,45 @@ public class Pedido {
         return status;
     }
 
+    public TipoConsumo getTipoConsumo() {
+        return tipoConsumo;
+    }
+
+    public String getMotivoCancelamento() {
+        return motivoCancelamento;
+    }
+
+    public Long getCanceladoPor() {
+        return canceladoPor;
+    }
+
     public OffsetDateTime getCriadoEm() {
         return criadoEm;
     }
 
     public OffsetDateTime getAtualizadoEm() {
         return atualizadoEm;
+    }
+
+    /**
+     * Cancela o pedido com motivo (RN55). O funcionário é nulo quando o
+     * cancelamento vem do totem abandonado (RN19).
+     */
+    public void cancelar(String motivo, Long funcionarioId) {
+        if (motivo == null || motivo.isBlank()) {
+            throw new RegraNegocioException("RN55", "o motivo do cancelamento é obrigatório");
+        }
+        if (motivo.strip().length() > MOTIVO_MAXIMO) {
+            throw new RegraNegocioException("RN55",
+                    "o motivo deve ter no máximo " + MOTIVO_MAXIMO + " caracteres");
+        }
+        if (!this.status.podeTransicionarPara(StatusPedido.CANCELADO)) {
+            throw new RegraNegocioException("RN07",
+                    "não é permitido cancelar um pedido " + this.status);
+        }
+        alterarStatus(StatusPedido.CANCELADO);
+        this.motivoCancelamento = motivo.strip();
+        this.canceladoPor = funcionarioId;
     }
 
     public void alterarStatus(StatusPedido novoStatus) {

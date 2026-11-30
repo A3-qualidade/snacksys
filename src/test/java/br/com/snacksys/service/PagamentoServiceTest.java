@@ -1,5 +1,6 @@
 package br.com.snacksys.service;
 
+import br.com.snacksys.estoque.EstoqueService;
 import br.com.snacksys.pagamento.FormaPagamento;
 import br.com.snacksys.pagamento.Pagamento;
 import br.com.snacksys.pagamento.PagamentoRepository;
@@ -28,12 +29,13 @@ import static org.mockito.Mockito.*;
 class PagamentoServiceTest {
     @Mock PedidoRepository pedidoRepository;
     @Mock PagamentoRepository pagamentoRepository;
+    @Mock EstoqueService estoqueService;
     private PagamentoService service;
     private Pedido pedido;
 
     @BeforeEach
     void setUp() {
-        service = new PagamentoService(pedidoRepository, pagamentoRepository);
+        service = new PagamentoService(pedidoRepository, pagamentoRepository, estoqueService);
         pedido = new Pedido(UUID.randomUUID(), List.of(new ItemPedido(1L, 2, new BigDecimal("10.00"))));
     }
 
@@ -49,6 +51,7 @@ class PagamentoServiceTest {
         assertEquals(new BigDecimal("20.00"), result.getValor());
         assertEquals(StatusPedido.RECEBIDO, pedido.getStatus());
         verify(pedidoRepository).save(pedido);
+        verify(estoqueService).baixarEstoque(7L, 1L, 2);
     }
 
     @Test
@@ -61,6 +64,24 @@ class PagamentoServiceTest {
         assertEquals(StatusPagamento.RECUSADO, result.getStatus());
         assertEquals(StatusPedido.AGUARDANDO_PAGAMENTO, pedido.getStatus());
         verify(pedidoRepository, never()).save(any());
+        verifyNoInteractions(estoqueService);
+    }
+
+    @Test
+    void recusaPagamentoQuandoEstoqueAcabou() {
+        when(pedidoRepository.findById(7L)).thenReturn(Optional.of(pedido));
+        doThrow(new IllegalStateException("sem saldo")).when(estoqueService).baixarEstoque(7L, 1L, 2);
+
+        RegraNegocioException erro = assertThrows(RegraNegocioException.class,
+                () -> service.registrar(7L, FormaPagamento.PIX, StatusPagamento.APROVADO));
+        assertEquals("RN44", erro.getRegra());
+    }
+
+    @Test
+    void rejeitaReembolsoComoResultadoDePagamento() {
+        when(pedidoRepository.findById(7L)).thenReturn(Optional.of(pedido));
+        assertThrows(RegraNegocioException.class,
+                () -> service.registrar(7L, FormaPagamento.PIX, StatusPagamento.REEMBOLSADO));
     }
 
     @Test

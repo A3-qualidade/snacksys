@@ -1,11 +1,15 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>SnackSys</title>
-</head>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: cabeca('Início')}"></head>
 <body>
-<h1>SnackSys</h1>
-<p>Bem-vindo à lanchonete!</p>
+<main class="central">
+    <div class="painel-central">
+        <span class="logo"><span class="logo-marca">S</span>SnackSys</span>
+        <h1>Bem-vindo à lanchonete!</h1>
+        <a class="botao" th:href="@{/totem}">Abrir o totem</a>
+        <a class="botao botao-claro" th:href="@{/operacao}">Área da equipe</a>
+        <a class="botao botao-claro" th:href="@{/chamada}">Tela de chamada</a>
+    </div>
+</main>
 </body>
 </html>

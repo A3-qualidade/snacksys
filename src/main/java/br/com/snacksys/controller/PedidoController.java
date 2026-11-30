@@ -1,6 +1,5 @@
 package br.com.snacksys.controller;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -15,15 +14,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.snacksys.pedido.ItemPedido;
 import br.com.snacksys.pedido.Pedido;
 import br.com.snacksys.pedido.RegraNegocioException;
+import br.com.snacksys.pedido.TipoConsumo;
 import br.com.snacksys.service.PedidoService;
+import br.com.snacksys.service.PedidoService.ItemSolicitado;
 
-@RestController 
+@RestController
 @RequestMapping("/pedidos")
 public class PedidoController {
-    
+
     private final PedidoService pedidoService;
 
     public PedidoController(PedidoService pedidoService) {
@@ -32,18 +32,13 @@ public class PedidoController {
 
     @PostMapping
     public ResponseEntity<Pedido> criar(@RequestBody CriarPedidoRequest request) {
-        List<ItemPedido> itens = (request.itens() == null)
-                ? List.of()
-                : request.itens().stream()
-                    .map(item -> item == null ? null : new ItemPedido(item.produtoId(), item.quantidade(), item.precoUnitario()))
-                    .toList();
         Pedido criado = pedidoService.criarPedido(
                 request.chaveIdempotencia(),
-                itens,
-                request.numeroChamada(),
-                request.nomeChamada()
-         ); 
-         return ResponseEntity.status(HttpStatus.CREATED).body(criado);            
+                request.itens(),
+                request.nomeChamada(),
+                request.tipoConsumo()
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(criado);
     }
 
     @GetMapping
@@ -62,24 +57,16 @@ public class PedidoController {
     public ResponseEntity<Map<String, String>> tratarRegraNegocio(RegraNegocioException ex) {
         return ResponseEntity.badRequest().body(Map.of(
                 "regra", ex.getRegra(),
-                "erro", ex.getMessage() 
+                "erro", ex.getMessage()
         ));
     }
 
-public record CriarPedidoRequest(
-        UUID chaveIdempotencia,
-        List<ItemPedidoRequest> itens,
-        Integer numeroChamada,
-        String nomeChamada
+    // Preço e número de chamada não são aceitos de fora: vêm do cadastro e do banco
+    public record CriarPedidoRequest(
+            UUID chaveIdempotencia,
+            List<ItemSolicitado> itens,
+            String nomeChamada,
+            TipoConsumo tipoConsumo
     ) {
     }
-
-    public record ItemPedidoRequest(
-        Long produtoId,
-        int quantidade,
-        BigDecimal precoUnitario
-    ) {
-        
-    }
-
 }

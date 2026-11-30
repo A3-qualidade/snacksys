@@ -160,4 +160,8 @@ public class MovimentacaoEstoque {
     public String getMotivo() {
         return motivo;
     }
+
+    public OffsetDateTime getCriadoEm() {
+        return criadoEm;
+    }
 }

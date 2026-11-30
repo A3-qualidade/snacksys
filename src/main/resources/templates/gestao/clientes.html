@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: cabeca('Clientes')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu('clientes')}"></header>
+<main class="conteudo">
+    <div class="cabecalho">
+        <h1>Clientes</h1>
+        <a class="botao" th:href="@{/gestao/clientes/novo}">Novo cliente</a>
+    </div>
+    <th:block th:replace="~{fragments/layout :: mensagens}"></th:block>
+    <form class="linha cartao" method="get" th:action="@{/gestao/clientes}">
+        <div class="campo"><label for="busca">Buscar por nome</label><input id="busca" name="busca" th:value="${busca}"></div>
+        <button class="botao botao-claro" type="submit">Buscar</button>
+    </form>
+    <div class="cartao tabela-rolagem">
+        <table>
+            <thead><tr><th scope="col">Nome</th><th scope="col">CPF</th><th scope="col">Telefone</th><th scope="col">Ações</th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${clientes}">
+                <td th:text="${c.nome}"></td>
+                <td th:text="${c.cpfMascarado} ?: '-'"></td>
+                <td th:text="${c.telefone} ?: '-'"></td>
+                <td><div class="acoes">
+                    <a class="mini" th:href="@{/gestao/clientes/{id}(id=${c.id})}">Editar</a>
+                    <form method="post" th:action="@{/gestao/clientes/{id}/excluir(id=${c.id})}" data-confirmar="Excluir este cliente?"><button class="mini mini-perigo" type="submit">Excluir</button></form>
+                </div></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(clientes)}"><td class="vazio" colspan="4">Nenhum cliente encontrado.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <script th:src="@{/js/confirmar.js}"></script>
+</main>
+</body>
+</html>

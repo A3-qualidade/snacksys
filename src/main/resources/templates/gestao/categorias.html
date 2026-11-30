@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: cabeca('Categorias')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu('categorias')}"></header>
+<main class="conteudo">
+    <div class="cabecalho">
+        <h1>Categorias</h1>
+    </div>
+    <th:block th:replace="~{fragments/layout :: mensagens}"></th:block>
+    <form class="linha cartao" method="post" th:action="@{/gestao/categorias}">
+        <div class="campo"><label for="nova">Nova categoria</label><input id="nova" name="nome" maxlength="100" required></div>
+        <button class="botao" type="submit">Criar</button>
+    </form>
+    <div class="cartao tabela-rolagem">
+        <table>
+            <thead><tr><th scope="col">Nome</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${categorias}">
+                <td><form class="linha" method="post" th:action="@{/gestao/categorias/{id}(id=${c.id})}"><input name="nome" th:value="${c.nome}" maxlength="100" required aria-label="Nome da categoria"><button class="mini" type="submit">Renomear</button></form></td>
+                <td><span class="etiqueta" th:classappend="${c.ativa} ? 'etiqueta-ok' : 'etiqueta-erro'" th:text="${c.ativa} ? 'Ativa' : 'Inativa'"></span></td>
+                <td><div class="acoes">
+                    <form method="post" th:action="@{/gestao/categorias/{id}/ativa(id=${c.id})}"><button class="mini" type="submit" th:text="${c.ativa} ? 'Desativar' : 'Ativar'"></button></form>
+                    <form method="post" th:action="@{/gestao/categorias/{id}/excluir(id=${c.id})}" data-confirmar="Excluir esta categoria?"><button class="mini mini-perigo" type="submit">Excluir</button></form>
+                </div></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(categorias)}"><td class="vazio" colspan="3">Nenhuma categoria cadastrada.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <script th:src="@{/js/confirmar.js}"></script>
+</main>
+</body>
+</html>

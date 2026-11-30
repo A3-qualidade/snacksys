@@ -1,5 +1,6 @@
 package br.com.snacksys.controller;
 
+import br.com.snacksys.config.SecurityConfig;
 import br.com.snacksys.pedido.ItemPedido;
 import br.com.snacksys.pedido.Pedido;
 import br.com.snacksys.pedido.RegraNegocioException;
@@ -9,6 +10,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -19,6 +22,7 @@ import java.util.UUID;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -28,6 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(OperacaoController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "ATENDENTE")
 class OperacaoControllerTest {
 
     @Autowired
@@ -51,7 +57,7 @@ class OperacaoControllerTest {
     @Test
     @DisplayName("EP5 / RN05: Deve avançar status válido e redirecionar com mensagem de sucesso")
     void alterarStatus_quandoTransicaoValida_redirecionaComSucesso() throws Exception {
-        mockMvc.perform(post("/operacao/pedidos/10/status")
+        mockMvc.perform(post("/operacao/pedidos/10/status").with(csrf())
                         .param("novoStatus", "EM_PREPARO"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/operacao"))
@@ -66,7 +72,7 @@ class OperacaoControllerTest {
         doThrow(new RegraNegocioException("RN05", "transição inválida"))
                 .when(operacaoService).avancarStatus(10L, StatusPedido.ENTREGUE);
 
-        mockMvc.perform(post("/operacao/pedidos/10/status")
+        mockMvc.perform(post("/operacao/pedidos/10/status").with(csrf())
                         .param("novoStatus", "ENTREGUE"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/operacao"))

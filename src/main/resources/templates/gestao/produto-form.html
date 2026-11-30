@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: cabeca('Produto')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu('produtos')}"></header>
+<main class="conteudo">
+    <div class="cabecalho"><h1 th:text="${produtoId == null} ? 'Novo produto' : 'Editar produto'"></h1></div>
+    <th:block th:replace="~{fragments/layout :: mensagens}"></th:block>
+    <form class="cartao" method="post" th:object="${form}"
+          th:action="${produtoId == null} ? @{/gestao/produtos} : @{/gestao/produtos/{id}(id=${produtoId})}">
+        <div class="campos">
+            <div class="campo"><label for="nome">Nome</label><input th:field="*{nome}" maxlength="120" required><span class="erro-campo" th:errors="*{nome}"></span></div>
+            <div class="campo"><label for="categoriaId">Categoria</label>
+                <select th:field="*{categoriaId}" required><option value="">Escolha</option><option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nome}"></option></select><span class="erro-campo" th:errors="*{categoriaId}"></span></div>
+            <div class="campo"><label for="preco">Preço (R$)</label><input type="number" th:field="*{preco}" step="0.01" min="0.01" required><span class="erro-campo" th:errors="*{preco}"></span></div>
+            <div class="campo"><label for="estoqueMinimo">Estoque mínimo</label><input type="number" th:field="*{estoqueMinimo}" min="0" required><span class="erro-campo" th:errors="*{estoqueMinimo}"></span></div>
+            <div class="campo campo-largo"><label for="descricao">Descrição</label><textarea th:field="*{descricao}" rows="3" maxlength="500"></textarea><span class="erro-campo" th:errors="*{descricao}"></span></div>
+            <div class="campo campo-largo"><label for="imagemUrl">Foto (opcional)</label><input th:field="*{imagemUrl}" maxlength="255" placeholder="/img/produtos/nome.jpg"><span class="erro-campo" th:errors="*{imagemUrl}"></span></div>
+            <label class="caixa"><input type="checkbox" th:field="*{ativo}"> Disponível no totem</label>
+            <label class="caixa"><input type="checkbox" th:field="*{controlaEstoque}"> Controla estoque</label>
+        </div>
+        <div class="formulario-acoes"><button class="botao" type="submit">Salvar</button><a class="botao botao-claro" th:href="@{/gestao/produtos}">Voltar</a></div>
+    </form>
+</main>
+</body>
+</html>

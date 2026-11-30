@@ -14,6 +14,8 @@ public interface EstoqueRepository
 
     Optional<Estoque> findByProdutoId(Long produtoId);
 
+    void deleteByProdutoId(Long produtoId);
+
     // Baixa de estoque por venda
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
@@ -79,5 +81,15 @@ public interface EstoqueRepository
             ORDER BY e.quantidade ASC, e.produto_id ASC
             """, nativeQuery = true)
     List<Estoque> consultarEstoqueBaixo();
+
+    // Saldo de todos os produtos com controle de estoque
+    @Query("""
+            SELECT new br.com.snacksys.estoque.SaldoProduto(
+                p.id, p.nome, p.categoria.nome, e.quantidade, p.estoqueMinimo, p.ativo)
+            FROM Produto p JOIN Estoque e ON e.produtoId = p.id
+            WHERE p.controlaEstoque = true
+            ORDER BY p.nome
+            """)
+    List<SaldoProduto> listarSaldos();
 
 }

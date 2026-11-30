@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="cabeca(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' · SnackSys'">SnackSys</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/icone.svg}">
+    <link rel="stylesheet" th:href="@{/css/base.css}">
+    <link rel="stylesheet" th:href="@{/css/gestao.css}">
+</head>
+<body>
+<header class="topo" th:fragment="menu(atual)">
+    <a class="logo" th:href="@{/operacao}"><span class="logo-marca">S</span>SnackSys</a>
+    <nav aria-label="Principal">
+        <a th:href="@{/operacao}" th:classappend="${atual == 'operacao'} ? 'atual'">Pedidos</a>
+        <a th:href="@{/operacao/historico}" th:classappend="${atual == 'historico'} ? 'atual'">Histórico</a>
+        <a th:href="@{/gestao/estoque}" th:classappend="${atual == 'estoque'} ? 'atual'">Estoque</a>
+        <a th:href="@{/gestao/clientes}" th:classappend="${atual == 'clientes'} ? 'atual'">Clientes</a>
+        <th:block sec:authorize="hasRole('GERENTE')">
+            <a th:href="@{/gestao/produtos}" th:classappend="${atual == 'produtos'} ? 'atual'">Produtos</a>
+            <a th:href="@{/gestao/categorias}" th:classappend="${atual == 'categorias'} ? 'atual'">Categorias</a>
+            <a th:href="@{/gestao/funcionarios}" th:classappend="${atual == 'funcionarios'} ? 'atual'">Funcionários</a>
+            <a th:href="@{/gestao/relatorios}" th:classappend="${atual == 'relatorios'} ? 'atual'">Relatórios</a>
+        </th:block>
+    </nav>
+    <div class="usuario">
+        <span sec:authentication="name">usuário</span>
+        <form th:action="@{/logout}" method="post"><button class="mini" type="submit">Sair</button></form>
+    </div>
+</header>
+<th:block th:fragment="mensagens">
+    <div class="mensagem mensagem-sucesso" role="status" th:if="${sucesso}" th:text="${sucesso}"></div>
+    <div class="mensagem mensagem-erro" role="alert" th:if="${erro}" th:text="${erro}"></div>
+</th:block>
+</body>
+</html>
