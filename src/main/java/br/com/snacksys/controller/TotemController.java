@@ -23,6 +23,11 @@ public class TotemController {
         this.operacaoService = operacaoService;
     }
 
+    @GetMapping("/totem")
+    public String exibirTotem() {
+        return "totem";
+    }
+
     @GetMapping("/totem/api/cardapio")
     @ResponseBody
     public Cardapio cardapio() {

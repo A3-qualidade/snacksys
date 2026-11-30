@@ -174,7 +174,7 @@ class SistemaIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/login", "/chamada", "/totem/api/cardapio"})
+    @ValueSource(strings = {"/", "/login", "/totem", "/chamada", "/totem/api/cardapio"})
     void paginasPublicas(String pagina) throws Exception {
         mvc.perform(get(pagina)).andExpect(status().isOk());
     }
