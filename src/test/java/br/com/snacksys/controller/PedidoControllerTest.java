@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -66,7 +67,7 @@ class PedidoControllerTest {
                 }
                 """.formatted(chave);
 
-        mockMvc.perform(post("/pedidos")
+        mockMvc.perform(post("/pedidos").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isCreated())
@@ -93,7 +94,7 @@ class PedidoControllerTest {
                 }
                 """.formatted(chave);
 
-        mockMvc.perform(post("/pedidos")
+        mockMvc.perform(post("/pedidos").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonSemItens))
                 .andExpect(status().isBadRequest())
@@ -158,7 +159,7 @@ class PedidoControllerTest {
                 }
                 """;
 
-        mockMvc.perform(post("/pedidos")
+        mockMvc.perform(post("/pedidos").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonSemItens))
                 .andExpect(status().isBadRequest());
@@ -166,7 +167,7 @@ class PedidoControllerTest {
 
     @Test
     void jsonInvalido_retorna400() throws Exception {
-        mockMvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content("{x"))
+        mockMvc.perform(post("/pedidos").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{x"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.regra").value("REQUISICAO"));
     }
@@ -176,7 +177,7 @@ class PedidoControllerTest {
         when(pedidoService.criarPedido(any(), any(), any(), any()))
                 .thenThrow(new org.springframework.dao.DataIntegrityViolationException("conflito"));
 
-        mockMvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(post("/pedidos").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.regra").value("CONFLITO"));
     }

@@ -48,7 +48,7 @@ public class ClienteService {
     }
 
     private Cliente gravar(Cliente cliente, ClienteForm form) {
-        String cpf = limparCpf(form.getCpf());
+        String cpf = limparCpf(form.cpf());
         if (cpf != null) {
             boolean repetido = clienteRepository.findByCpf(cpf)
                     .filter(c -> !c.getId().equals(cliente.getId()))
@@ -57,10 +57,10 @@ public class ClienteService {
                 throw new RegraNegocioException(REGRA, "já existe um cliente com esse CPF");
             }
         }
-        cliente.setNome(form.getNome().strip());
+        cliente.setNome(form.nome().strip());
         cliente.setCpf(cpf);
-        cliente.setTelefone(form.getTelefone() == null || form.getTelefone().isBlank()
-                ? null : form.getTelefone().strip());
+        cliente.setTelefone(form.telefone() == null || form.telefone().isBlank()
+                ? null : form.telefone().strip());
         return clienteRepository.save(cliente);
     }
 

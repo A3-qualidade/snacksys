@@ -74,10 +74,6 @@ class ClienteServiceTest {
     }
 
     private static ClienteForm form(String cpf) {
-        ClienteForm form = new ClienteForm();
-        form.setNome(" Ana ");
-        form.setCpf(cpf);
-        form.setTelefone(" ");
-        return form;
+        return new ClienteForm(" Ana ", cpf, " ");
     }
 }

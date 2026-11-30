@@ -142,9 +142,9 @@ class SistemaIT {
         long id = idDe(enviarPedido(chave, 1));
         assertEquals(id, idDe(enviarPedido(chave, 1)));
 
-        mvc.perform(post("/totem/api/pedidos/{chave}/cancelar", chave)).andExpect(status().isNoContent());
+        mvc.perform(post("/totem/api/pedidos/{chave}/cancelar", chave).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(get("/pedidos/{id}", id).with(user(atendente))).andExpect(jsonPath("$.status").value("CANCELADO"));
-        mvc.perform(post("/totem/api/pedidos/invalida/cancelar")).andExpect(status().isBadRequest());
+        mvc.perform(post("/totem/api/pedidos/invalida/cancelar").with(csrf())).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -230,6 +230,25 @@ class SistemaIT {
                 .andExpect(content().string(containsString("O preço deve ser maior que zero")));
         acao(gerente, produto("/gestao/produtos/" + produtoId, "", "1")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Informe o nome")));
+        acao(gerente, produto("/gestao/produtos", "Mantido " + sufixo, "abc")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Mantido " + sufixo)))
+                .andExpect(content().string(containsString("erro-campo")));
+    }
+
+    @Test
+    @DisplayName("Formulário de produto: caixa desmarcada e estoque mínimo vazio")
+    void produtoComCaixaDesmarcadaOuMinimoVazio() throws Exception {
+        String nome = "Caixa " + sufixo;
+        acao(gerente, post("/gestao/produtos").param("nome", nome).param("categoriaId", categoriaId.toString())
+                .param("preco", "5").param("estoqueMinimo", "0").param("_ativo", "on")
+                .param("controlaEstoque", "true").param("_controlaEstoque", "on"))
+                .andExpect(flash().attributeExists("sucesso"));
+        assertEquals(false, jdbc.queryForObject("SELECT ativo FROM produtos WHERE nome = ?", Boolean.class, nome));
+        assertEquals(true, jdbc.queryForObject("SELECT controla_estoque FROM produtos WHERE nome = ?", Boolean.class, nome));
+
+        acao(gerente, post("/gestao/produtos").param("nome", "Y").param("categoriaId", categoriaId.toString())
+                .param("preco", "5").param("estoqueMinimo", "").param("_ativo", "on").param("_controlaEstoque", "on"))
+                .andExpect(content().string(containsString("Informe o estoque mínimo")));
     }
 
     @Test
@@ -341,7 +360,7 @@ class SistemaIT {
     }
 
     private ResultActions enviarPedido(UUID chave, int quantidade) throws Exception {
-        return mvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content("""
+        return mvc.perform(post("/pedidos").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
                 {"chaveIdempotencia": "%s", "nomeChamada": "Zuleica", "tipoConsumo": "LEVAR",
                  "itens": [{"produtoId": %d, "quantidade": %d, "precoUnitario": 0.01}]}
                 """.formatted(chave, produtoId, quantidade)));
@@ -357,7 +376,7 @@ class SistemaIT {
     }
 
     private ResultActions pagar(long id, String resultado) throws Exception {
-        return mvc.perform(post("/pedidos/{id}/pagamentos", id).contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/pedidos/{id}/pagamentos", id).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"forma\": \"PIX\", \"resultado\": \"" + resultado + "\"}"));
     }
 

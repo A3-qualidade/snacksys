@@ -40,13 +40,13 @@ public class ProdutoController {
 
     @GetMapping("/novo")
     public String novo(Model model) {
-        return formulario(model, new ProdutoForm(), null);
+        return formulario(model.addAttribute("form", ProdutoForm.vazio()), null);
     }
 
     @GetMapping("/{id}")
     public String editar(@PathVariable Long id, Model model, RedirectAttributes atributos) {
         try {
-            return formulario(model, ProdutoForm.de(produtoService.buscar(id)), id);
+            return formulario(model.addAttribute("form", ProdutoForm.de(produtoService.buscar(id))), id);
         } catch (RegraNegocioException e) {
             atributos.addFlashAttribute(Mensagens.ERRO, e.getMessage());
             return REDIRECT;
@@ -57,7 +57,7 @@ public class ProdutoController {
     public String criar(@Valid @ModelAttribute("form") ProdutoForm form, BindingResult resultado,
                         Model model, RedirectAttributes atributos) {
         if (resultado.hasErrors()) {
-            return formulario(model, form, null);
+            return formulario(model, null);
         }
         Mensagens.executar(atributos, "Produto cadastrado.", () -> produtoService.criar(form));
         return REDIRECT;
@@ -67,7 +67,7 @@ public class ProdutoController {
     public String atualizar(@PathVariable Long id, @Valid @ModelAttribute("form") ProdutoForm form,
                             BindingResult resultado, Model model, RedirectAttributes atributos) {
         if (resultado.hasErrors()) {
-            return formulario(model, form, id);
+            return formulario(model, id);
         }
         Mensagens.executar(atributos, "Produto atualizado.", () -> produtoService.atualizar(id, form));
         return REDIRECT;
@@ -85,8 +85,8 @@ public class ProdutoController {
         return REDIRECT;
     }
 
-    private String formulario(Model model, ProdutoForm form, Long id) {
-        model.addAttribute("form", form);
+    // Com erro, o "form" já está no modelo junto com as mensagens; recolocá-lo as descartaria
+    private String formulario(Model model, Long id) {
         model.addAttribute("produtoId", id);
         model.addAttribute("categorias", categoriaService.listar());
         return FORMULARIO;

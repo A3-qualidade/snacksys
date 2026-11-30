@@ -74,16 +74,16 @@ public class ProdutoService {
     }
 
     private Produto gravar(Produto produto, ProdutoForm form) {
-        Categoria categoria = categoriaRepository.findById(form.getCategoriaId())
+        Categoria categoria = categoriaRepository.findById(form.categoriaId())
                 .orElseThrow(() -> new RegraNegocioException("RN11", "categoria não encontrada"));
         produto.setCategoria(categoria);
-        produto.setNome(form.getNome().strip());
-        produto.setDescricao(vazioParaNulo(form.getDescricao()));
-        produto.setPreco(form.getPreco());
-        produto.setAtivo(form.isAtivo());
-        produto.setControlaEstoque(form.isControlaEstoque());
-        produto.setEstoqueMinimo(form.getEstoqueMinimo());
-        produto.setImagemUrl(vazioParaNulo(form.getImagemUrl()));
+        produto.setNome(form.nome().strip());
+        produto.setDescricao(vazioParaNulo(form.descricao()));
+        produto.setPreco(form.preco());
+        produto.setAtivo(form.ativo());
+        produto.setControlaEstoque(form.controlaEstoque());
+        produto.setEstoqueMinimo(form.estoqueMinimo());
+        produto.setImagemUrl(vazioParaNulo(form.imagemUrl()));
         Produto salvo = produtoRepository.save(produto);
         if (salvo.isControlaEstoque()) {
             estoqueService.garantirEstoque(salvo.getId());

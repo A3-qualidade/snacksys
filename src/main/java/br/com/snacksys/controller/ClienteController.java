@@ -36,13 +36,13 @@ public class ClienteController {
 
     @GetMapping("/novo")
     public String novo(Model model) {
-        return formulario(model, new ClienteForm(), null);
+        return formulario(model.addAttribute("form", ClienteForm.vazio()), null);
     }
 
     @GetMapping("/{id}")
     public String editar(@PathVariable Long id, Model model, RedirectAttributes atributos) {
         try {
-            return formulario(model, ClienteForm.de(clienteService.buscar(id)), id);
+            return formulario(model.addAttribute("form", ClienteForm.de(clienteService.buscar(id))), id);
         } catch (RegraNegocioException e) {
             atributos.addFlashAttribute(Mensagens.ERRO, e.getMessage());
             return REDIRECT;
@@ -70,7 +70,7 @@ public class ClienteController {
     private String salvar(ClienteForm form, BindingResult resultado, Model model,
                           RedirectAttributes atributos, Long id) {
         if (resultado.hasErrors()) {
-            return formulario(model, form, id);
+            return formulario(model, id);
         }
         try {
             if (id == null) {
@@ -80,14 +80,14 @@ public class ClienteController {
             }
         } catch (RegraNegocioException e) {
             model.addAttribute(Mensagens.ERRO, e.getMessage());
-            return formulario(model, form, id);
+            return formulario(model, id);
         }
         atributos.addFlashAttribute(Mensagens.SUCESSO, "Cliente salvo.");
         return REDIRECT;
     }
 
-    private String formulario(Model model, ClienteForm form, Long id) {
-        model.addAttribute("form", form);
+    // Com erro, o "form" já está no modelo junto com as mensagens; recolocá-lo as descartaria
+    private String formulario(Model model, Long id) {
         model.addAttribute("clienteId", id);
         return "gestao/cliente-form";
     }

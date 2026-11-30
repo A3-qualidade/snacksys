@@ -33,7 +33,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/gestao/estoque/**").hasAnyRole(GERENTE, ATENDENTE)
                         .requestMatchers("/gestao/**").hasRole(GERENTE)
                         .anyRequest().authenticated())
-                .csrf(csrf -> csrf.ignoringRequestMatchers(CRIAR_PEDIDO, PAGAR_PEDIDO, API_TOTEM))
+                // Token em cookie: o totem fica aberto o dia todo e não pode depender da sessão
+                .csrf(csrf -> csrf.spa())
                 .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(
                         "default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'")))
                 .formLogin(login -> login.loginPage("/login").defaultSuccessUrl("/operacao").permitAll())
