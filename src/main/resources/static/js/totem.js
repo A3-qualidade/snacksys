@@ -99,11 +99,17 @@ class ErroApi extends Error {
     }
 }
 
+// O servidor entrega o token CSRF num cookie e o espera de volta no cabeçalho
+function cabecalhoCsrf() {
+    const cookie = document.cookie.split("; ").find((c) => c.startsWith("XSRF-TOKEN="));
+    return cookie ? { "X-XSRF-TOKEN": decodeURIComponent(cookie.slice("XSRF-TOKEN=".length)) } : {};
+}
+
 async function chamarApi(caminho, corpo) {
     const opcoes = { signal: AbortSignal.timeout(LIMITE_REQUISICAO_MS) };
     if (corpo !== undefined) {
         opcoes.method = "POST";
-        opcoes.headers = { "Content-Type": "application/json" };
+        opcoes.headers = { "Content-Type": "application/json", ...cabecalhoCsrf() };
         opcoes.body = JSON.stringify(corpo);
     }
     const resposta = await fetch(caminho, opcoes);
@@ -557,7 +563,8 @@ function fecharDialogo() {
 // Cancela no servidor o pedido ainda não pago (D-19) e usa uma chave nova no próximo
 function abandonarPedido() {
     if (estado.pedido || estado.tentouCriar) {
-        fetch(`/totem/api/pedidos/${estado.chave}/cancelar`, { method: "POST", keepalive: true }).catch(() => {});
+        fetch(`/totem/api/pedidos/${estado.chave}/cancelar`, { method: "POST", headers: cabecalhoCsrf(), keepalive: true })
+            .catch(() => {});
     }
     estado.pedido = null;
     estado.tentouCriar = false;
