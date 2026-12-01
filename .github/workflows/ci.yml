@@ -73,3 +73,4 @@ jobs:
           -Dsonar.organization=a3-qualidade
           -Dsonar.projectKey=A3-qualidade_snacksys
           -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+          -Dsonar.sources=src/main/java,src/main/resources
